@@ -100,7 +100,7 @@ DEFAULT_EVIDENCE = (
     "commit",
 )
 
-APPROVER = "<owner>"
+APPROVER = "Pablo"
 REASON = "contrato editado despues de preparar el paquete (T-CORR)"
 
 ROLE, SUBSTAGE = "test-writer", "red"

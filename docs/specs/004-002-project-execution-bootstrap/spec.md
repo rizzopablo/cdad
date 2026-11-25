@@ -146,7 +146,7 @@ La aprobación y autoridad se resuelven desde los registros del proyecto y sus r
 
 ---
 
-**Status: Aprobada por <owner> (2026-09-29) con las condiciones C1–C2 del plan.**
+**Status: Aprobada por Pablo (2026-09-29) con las condiciones C1–C2 del plan.**
 
 ## Cambios respecto de draft-001
 
@@ -179,3 +179,12 @@ Se conservan trece postcondiciones para facilitar trazabilidad; se reduce conten
 - **D5 frente a evidencia disponible.** El agente local OpenCode tiene evidencia acotada con `--standalone`. El guard CC dinámico y el modo de servicio de fondo siguen **VERIFY**. La spec exige verificarlos y declarar sus límites; no los presenta como existentes.
 
 - **Autoridad vigente frente al validador actual.** El registro de epic-004 utiliza `scope`, `expires` y `source`; la rama especial de epic-003 exige otros campos. Debe implementarse resolución de la evidencia vigente sin inventar que esos campos ya existen ni alterar la delegación. Una referencia insuficiente se diagnostica, no se completa por inferencia.
+
+## Amendment — 020-001 (2026-11-22)
+
+`prepare` no longer publishes `.opencode/agents/*.md` nor `.cdad-derived.json`.
+For OpenCode it writes the owned `agents.<id>.permissions` block in
+`.opencode/opencode.jsonc` and the render record
+`<operational_dir>/opencode-agents.json`, retires intact owned copies and the
+manifest in the same transaction, and refuses a modified owned copy. The
+exact added-file set asserted by P1 changes accordingly.

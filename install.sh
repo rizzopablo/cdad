@@ -628,9 +628,10 @@ installation_version() {
 }
 
 # write_version_marker — declares the installed version/commit AT THE INSTALL
-# ROOT (PD-14/INV-7): a one-line `version.txt` the packet renderer reads
-# (`_installation_version`) to publish `source_version` in the derived-agents
-# manifest, so the version a session loaded is verifiable from the artifact.
+# ROOT (PD-14/INV-7): a one-line `version.txt` that the installed version check
+# (`cdad-version-check.py`) reads as this installation's marker for its CLI and
+# agents legs, so the installed version is checkable from the artifact. The
+# check does not attest what a running session loaded.
 # Recorded as an owned artifact so --uninstall retires it too.
 write_version_marker() {
   local version="$1" marker="$INSTALL_ROOT/version.txt"

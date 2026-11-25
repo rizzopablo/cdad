@@ -46,8 +46,7 @@ from test_004_002_t1_policy import (  # noqa: E402
     write_policy,
 )
 from test_004_002_t2_bootstrap import POLICY_FILE  # noqa: E402
-from test_004_002_t5_runtime import require_derived  # noqa: E402
-from test_005_008_t1_nested_tests import PerlLayoutProject  # noqa: E402
+from test_005_008_t1_nested_tests import PerlLayoutProject, require_derived  # noqa: E402
 
 TEST_WRITER = "cdad-test-writer.md"
 IMPLEMENTER = "cdad-implementer.md"

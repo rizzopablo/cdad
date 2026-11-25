@@ -241,7 +241,7 @@ buckets) es idéntico.
 (`$HOME/.cache/cdad-adopted-ce09ed0/...`); son **convención genérica de runtime** y pueden
 permanecer `handoff-opencode.md:63` y `execution.md:21` (`~/.claude`, `~/.agents`,
 `~/.config/opencode` como HOME reservado al dueño). Verificable:
-`grep -rn -E "/home/|/Users/|<owner>|cdad-adopted-[0-9a-f]" docs/epics/epic-005-real-operation/`
+`grep -rn -E "/home/|/Users/|ofap|cdad-adopted-[0-9a-f]" docs/epics/epic-005-real-operation/`
 no encuentra rutas personales. **VERIFY (dueño):** confirmar si `handoff-opencode.md:63` y
 `execution.md:21` también deben retirarse (el encargo los enumera; el criterio los conserva).
 
@@ -395,3 +395,24 @@ dueño).
 - **VERIFY (dueño), abierto:** D7 conserva `~/.claude`/`~/.agents`/`~/.config/opencode` como
   convención genérica de runtime y retira las rutas instalación-específicas; el encargo enumeraba
   `handoff-opencode.md:63` y `execution.md:21` → confirmar si también deben retirarse.
+
+## Amendment — 020-001 (2026-11-22)
+
+For OpenCode the project-side provenance retires with the manifest and
+`source_version` (PD-12/PD-13/PD-14): there is no project record of the agent
+origin left to compare, by design (no version pin). PD-18 and the installed-doc
+promises stay. The origin-contradiction warning retires with the manifest.
+
+
+## Amendment — 020-002 (2026-11-22)
+
+The 020-001 amendment's consequence is completed. With `republish-agents`
+retired (020-002 PC-1) no command reconstructs a project-side origin, and no
+project record is left to compare: the project leg that used to read the
+project's manifest is gone (PC-5). The installation marker stands and is what both the agents leg and the CLI leg
+read: `version.txt` at the install root, which `install.sh` still writes.
+`source_version` in the installation manifest stays installer metadata (D9), and
+the version check does not read it. Neither of them attests the version a
+**loaded** session holds — that limit is the feature's own, and 020-002 PC-12
+corrects the installer comment to say exactly that — so no promise about the
+loaded version is kept here.

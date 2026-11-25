@@ -13,7 +13,8 @@ Para equipos (humanos + agentes) que quieren calidad verificable, no teatro.
 - **CLI canónicos del ciclo** (familia `skills/cdad-cycle/scripts/`, con wrapper fino en
   `scripts/`): paquetes/estado (`cdad_packet.py`), recepción/materialización/evidencia
   (`cdad_result.py`), continuidad (`cdad_continuity.py`), guards (`cdad_guard.py`),
-  medición de contexto (`cdad_context_meter.py`), versión (`cdad-version-check.py`);
+  medición de contexto (`cdad_context_meter.py`), versión (`cdad-version-check.py`),
+  renderer de la config de OpenCode (`cdad_opencode_config.py`, dueño único del bloque `agents`);
   generador/activación en `scripts/` (`cdad-generate.py`, `cdad-activate.py`).
 - **Instalación**: `install.sh` (copia a `~/.config/opencode/` y `~/.agents/`,
   flags `--check/--force/--uninstall`); agentes generados desde `sources/` a staging
@@ -75,6 +76,76 @@ Para equipos (humanos + agentes) que quieren calidad verificable, no teatro.
   policy). Publicar es decisión del dueño, no del orquestador. Detalle y hashes
   medidos en `docs/specs/010-004-packet-dispatch-ergonomics/closure.md` §7. **Publicada el 2026-10-31** con aprobación del dueño: `install.sh --check` rc=0 y hashes
   repo = instalado; ver `closure.md` §10.
+
+## Agentes de proyecto — permisos en la config, cuerpos desde la instalación (020-001)
+
+- **El proyecto de OpenCode declara solo permisos.** `prepare` publica en
+  `.opencode/opencode.jsonc` las entradas `agents.<id>.permissions`, calculadas desde
+  `docs/cdad-policy.json`, más el registro operacional
+  `<operational_dir>/opencode-agents.json` (sha256 del JSON canónico por id). No hay
+  copias `.md` de agentes ni manifiesto derivado, y no se guarda versión, commit ni
+  modelo: el cuerpo, la descripción, el modo y el modelo los aporta el agente
+  instalado que el runtime carga. La activación sigue escribiendo `$schema` y
+  `skills`, y llama al mismo renderer.
+- **La fuente de agentes es la vista instalada del runtime, no la raíz adoptada.**
+  Resuelve en este orden: `CDAD_OPENCODE_AGENTS_DIR` cuando se declara (usada tal
+  cual, tras expandir `~`); si no, la vista global del runtime — la unión de
+  `$XDG_CONFIG_HOME/opencode/agents` (si es ruta absoluta no vacía) y
+  `$HOME/.config/opencode/agents`, deduplicada por `realpath`, donde XDG gana para
+  un mismo id (medido en opencode v2.3.0). La raíz adoptada aporta solo `skills`.
+  Un proyecto activado contra una raíz aislada, sin variable, prepara contra la
+  vista global.
+- **La paridad se prueba, no se inspecciona.** El oráculo compara 11 roles × seis
+  acciones × el conjunto de rutas congelado, con las reglas líderes del runtime en
+  ambos lados; la única diferencia admitida es el `deny` de edición sobre
+  `.opencode/opencode.jsonc` (PC-7). Las reglas líderes son una constante congelada,
+  atada a la versión del runtime: si el runtime cambia, se re-verifica.
+- **Falla cerrado, con la causa nombrada.** F1–F7 rechazan sin escribir ni cambiar
+  mtime: agente instalado ausente (una entrada sin cuerpo crearía un agente
+  *allow-all*), edición manual de una entrada propia, archivo no parseable como JSON
+  estricto, entrada huérfana, paridad no garantizada, declaración que nombra el
+  directorio de agentes de la raíz adoptada, y ausencia de fuente con copias propias
+  pendientes. La paridad asume el default medido `allow`: un catch-all instalado de
+  cualquier efecto sobre `read`/`grep`/`glob` se rechaza (`edit` queda exento).
+- **Una declaración, no una prueba.** `CDAD_OPENCODE_AGENTS_DIR` es una declaración
+  del operador que el renderer no puede contrastar contra lo que el runtime carga;
+  se confía en ella con tres cotas: todo id declarado se valida ahí (F1), la paridad
+  se prueba contra ese conjunto, y F6 rechaza el único destino que el producto sabe
+  equivocado (el directorio de agentes de la raíz adoptada). Los tests la usan para
+  apuntar a copias aisladas.
+- **El retiro viaja en la misma transacción que la escritura.** En el `prepare` se
+  retiran las copias propias intactas y el manifiesto; una copia propia modificada
+  hace fallar la corrida; los archivos ajenos quedan; el manifiesto se borra último y
+  el directorio solo si queda vacío. Antes del punto de commit, un fallo restaura los
+  bytes y los archivos movidos.
+- **El despacho exige el cuerpo instalado.** El adaptador de OpenCode acepta un
+  agente cuya entrada propia y/o cuyo `<id>.md` instalado exista en la fuente
+  resuelta, y rechaza nombrando el agente cuando falta el archivo instalado: la
+  entrada propia declara las reglas, nunca sustituye el cuerpo. No hay fallback a un
+  agente genérico, y la ausencia de `.opencode/agents/` ya no bloquea.
+- **Claude Code queda fuera (D17).** Conserva sus copias `.claude/agents/*.md`, su
+  guard y su procedencia de raíz adoptada; ADR-017 sigue vigente para Claude Code y
+  quedó enmendada solo para OpenCode.
+- **Límites aceptados.** Un proyecto con `stack` no vacío necesita la variante
+  `cdad-<rol>-<stack>` instalada, o declarar el directorio; el registro del render es
+  operacional, así que un clon sin él conserva las entradas propias y se niega (F2)
+  hasta retirarlas o restaurar el registro; la coincidencia de marcadores de versión
+  **no** demuestra qué cargó una sesión abierta.
+- **El verificador de versión compara la vista efectiva, en tres patas (020-002).**
+  `republish-agents` ya no existe (el parser lo rechaza con rc=2 y `--help` no lo
+  lista) y no hay alias ni stub: `prepare` es el único escritor del bloque `agents`.
+  El chequeo resuelve los agentes **igual que `prepare`** —`CDAD_OPENCODE_AGENTS_DIR`
+  sola cuando está declarada, si no XDG y luego HOME, deduplicadas por `realpath` con
+  XDG ganando un id repetido; la raíz adoptada no es fuente— y compara las patas
+  `agents`, `CLI` y `claude-code`: `COHERENT` 0, `DRIFT` 1, `UNKNOWN` 3 (uso 2). La
+  pata `project`, `NO-PROJECT-AGENTS`, `rc=4` y `--install-root` se retiraron sin
+  sustituto. Ausencia y conflicto son causas distintas y ambas se nombran: un
+  marcador faltante da `UNKNOWN` aunque exista un conflicto (las líneas de conflicto
+  se imprimen igual), y un mismo id con bytes distintos da `DRIFT` nombrando el id y
+  las dos raíces aunque los marcadores coincidan. `status` informa `verdict`,
+  `verified` y `cause`, con `divergent_legs` sostenidas por evidencia, y **no ofrece
+  reparación**. Read-only. Normativo en
+  `docs/specs/020-002-retire-derived-pins-and-migrate/spec.md` (PC-1..PC-13).
 
 ## Producto documental — norma única y frontera de escritura
 
@@ -160,7 +231,7 @@ Para equipos (humanos + agentes) que quieren calidad verificable, no teatro.
 
 Cubre: ciclo de 5 etapas, roles especializados (+variantes Odoo), epic
 coordinado, bootstrap de Memory Bank, ejecución por proyecto v2 (política
-única + agentes derivados + guard), continuidad, medición de contexto,
+única + permisos de agente en la config, cuerpos desde la instalación; Claude Code con agentes derivados + guard), continuidad, medición de contexto,
 orientación acotada del orquestador, despacho de encargos por paquete
 publicado (rutas A y C), los contratos documentales compartidos (categorías,
 localizadores, pendientes y frontera producto/fuentes/verificadores) y la
@@ -178,4 +249,4 @@ de fidelidad semántica.
 
 ---
 
-Última actualización: 2026-10-31
+Última actualización: 2026-11-22

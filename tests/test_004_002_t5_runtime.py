@@ -95,6 +95,7 @@ from pd10_permission_semantics import (  # noqa: E402
     verdict,
 )
 from test_opencode_read_map_and_steps import glob_to_regex  # noqa: E402
+from _opencode_eval import agent_entries, leading_rules, verdict as block_verdict
 
 GUARD = REPO_ROOT / "scripts" / "claude-code-path-guard.sh"
 AGENTS_ENV = "CDAD_OPENCODE_AGENTS_DIR"
@@ -243,27 +244,6 @@ def without_maps(agent_text: str) -> str:
     return repr(data) + "\n" + repr(retained) + "\n" + body
 
 
-def test_without_maps_retains_non_owned_permissions_and_full_body():
-    """PC-2/invariant 1: only owned maps vary; shell/* and body remain exact."""
-    from test_004_002_t5_runtime import without_maps
-
-    original = (
-        "---\npermissions:\n"
-        "  - action: edit\n    resource: tests/**\n    effect: allow\n"
-        '  - action: shell\n    resource: "*"\n    effect: allow\n'
-        '  - action: "*"\n    resource: "*"\n    effect: allow\n'
-        "---\nbody full\n"
-    )
-    owned_only_changed = original.replace("tests/**", "other/**")
-    shell_changed = original.replace(
-        'action: shell\n    resource: "*"\n    effect: allow',
-        'action: shell\n    resource: "*"\n    effect: deny',
-    )
-    assert without_maps(original) == without_maps(owned_only_changed)
-    assert without_maps(original) != without_maps(shell_changed)
-    assert without_maps(original).endswith("body full\n")
-
-
 def policy_path_probes(layout: str) -> tuple[str, ...]:
     """W-2: sondas de ruta de la política del layout — cada raíz declarada
     (implementación, tests, documentación, co-ubicados), el archivo exacto,
@@ -383,62 +363,15 @@ class TestPd8I9Publication(LayoutProject):
     """PD-8/I9: prepare publica agentes locales OpenCode + manifest."""
     LAYOUT = "cdad"
 
-    def test_pd8_i9_prepare_publishes_local_opencode_agents(self) -> None:
-        """PD-8/I9: con CDAD_OPENCODE_AGENTS_DIR en una copia temporal de los
-        agentes generados, un prepare publica .opencode/agents/cdad-*.md con
-        los mismos nombres que sus equivalentes globales."""
-        proc = self.prepare()
-        self.assertEqual(
-            proc.returncode, 0,
-            msg=f"el prepare del fixture debe tener éxito: "
-                f"{proc.stdout} {proc.stderr}")
-        pub = published_derived(self.root)
-        expected = sorted(p.name for p in self.agents_src.glob("cdad-*.md"))
-        self.assertEqual(
-            sorted(pub), expected,
-            msg=f"PD-8/I9: los derivados publicados {sorted(pub)} deben "
-                f"espejar la fuente {expected}")
-
-    def test_pd8_i9_manifest_records_policy_and_agent_hashes(self) -> None:
-        """PD-8/I9: .opencode/agents/.cdad-derived.json existe y registra el
-        hash de la política aceptada y el hash de cada agente de origen y
-        derivado."""
-        proc = self.prepare()
-        self.assertEqual(
-            proc.returncode, 0,
-            msg=f"el prepare del fixture debe tener éxito: "
-                f"{proc.stdout} {proc.stderr}")
-        manifest = derived_dir(self.root) / MANIFEST
-        self.assertTrue(
-            manifest.is_file(),
-            msg=f"PD-8/I9: falta el manifest {DERIVED_DIR}/{MANIFEST}")
-        blob = manifest.read_text(encoding="utf-8")
-        self.assertIn(
-            policy_sha(self.root), blob,
-            msg="PD-8/I9: el manifest no registra el hash de la política aceptada")
-        for name in sorted(p.name for p in self.agents_src.glob("cdad-*.md")):
-            with self.subTest(agent=name):
-                src_sha = sha256_bytes((self.agents_src / name).read_bytes())
-                pub = published_derived(self.root)
-                self.assertIn(
-                    name, pub,
-                    msg=f"PD-8/I9: derivado {name} no publicado")
-                der_sha = sha256_bytes(pub[name])
-                self.assertIn(
-                    src_sha, blob,
-                    msg=f"PD-8/I9: el manifest no registra el hash del "
-                        f"agente de origen {name}")
-                self.assertIn(
-                    der_sha, blob,
-                    msg=f"PD-8/I9: el manifest no registra el hash del "
-                        f"derivado {name}")
-
     def test_pd8_i9_foreign_file_survives_publication(self) -> None:
-        """PD-8/I9: un archivo ajeno preexistente en .opencode/agents/
-        sobrevive a la publicación de los derivados."""
+        """PC-12: el retiro de una copia propia conserva el archivo ajeno.
+        Sin este test el usuario podría perder un agente propio al preparar."""
         foreign = derived_dir(self.root) / "mi-agento-propio.md"
         foreign.parent.mkdir(parents=True, exist_ok=True)
         foreign.write_text("# agente ajeno del proyecto\n", encoding="utf-8")
+        from test_020_001_prepare import plant_copy, write_manifest
+        copy = plant_copy(self.root, self.agents_src)
+        write_manifest(self.root, {copy.name: sha256_bytes(copy.read_bytes())})
         proc = self.prepare()
         self.assertEqual(
             proc.returncode, 0,
@@ -449,55 +382,43 @@ class TestPd8I9Publication(LayoutProject):
             "# agente ajeno del proyecto\n",
             msg="PD-8/I9: la publicación tocó un archivo ajeno en "
                 ".opencode/agents/")
-        require_derived(self, self.root, (TEST_WRITER,))
-
-    def test_pd8_i9_derived_body_is_byte_identical_to_source(self) -> None:
-        """PD-8/I9: salvo la REGIÓN de permisos (los mapas read/grep/glob/
-        edit, la clave `write` y su cabecera `permission:`, escalar o
-        map-opening), el derivado es byte a byte igual al agente de origen
-        (no hay copias editables paralelas con contenido divergente).
-
-        La cabecera `permission` es parte de la región (enmienda del
-        oráculo; F-R1 del review-012, decisión del orquestador del
-        2026-10-02): con `private_paths`, la derivación correcta reemplaza
-        la línea escalar `permission: allow` del origen por el bloque
-        `permission:` con mapas — esa sustitución NO es una divergencia.
-
-        U6-7b (006-005) — A-1, reemplazo declarado: `write` también es
-        parte de la región reemplazada. En OpenCode v2.0.27 la herramienta
-        de escritura evalúa `edit` y `write` juntas (findLast): conservar
-        el `write: ask` de una copia instalada previa al fix anularía el
-        mapa derivado, así que la derivación lo reemplaza/retira. El resto
-        del frontmatter y el cuerpo siguen comparándose byte a byte."""
-        proc = self.prepare()
-        self.assertEqual(
-            proc.returncode, 0,
-            msg=f"el prepare del fixture debe tener éxito: "
-                f"{proc.stdout} {proc.stderr}")
-        pub = require_derived(
-            self, self.root,
-            tuple(p.name for p in sorted(self.agents_src.glob("cdad-*.md"))))
-        for name, text in pub.items():
-            with self.subTest(agent=name):
-                origin = (self.agents_src / name).read_text(encoding="utf-8")
-                self.assertEqual(
-                    without_maps(text), without_maps(origin),
-                    msg=f"PD-8/I9: {name} difiere del origen fuera de los "
-                        f"mapas de permisos")
-
+        self.assertFalse(copy.exists(), "PC-12: la copia propia intacta debe retirarse")
 
 # --------------------------------------------------- PD-7 / I9 mapas semánticos
 
 
 class TestPd7I9DerivedMaps(LayoutProject):
     """PD-7/I9: los mapas de cada derivado respetan la clasificación de la
-    política del proyecto (evaluados con el findLast de pd10)."""
+    política del proyecto (evaluados con el findLast de pd10).
+    020-001 PC-4: sin estos tests el usuario podría recibir capacidades de
+    lectura o escritura distintas de las prometidas para su layout."""
 
-    def assert_verdicts(self, agent_text: str, agent: str,
+    def block_rules(self, names):
+        config = json.loads((self.root / ".opencode" / "opencode.jsonc").read_text())
+        entries = config["agents"]
+        self.assertTrue(entries, "020-001 PC-4: las entradas no pueden estar vacías")
+        result = {}
+        for name in names:
+            installed = agent_entries(self.agents_src / name)
+            entry = entries.get(Path(name).stem)
+            block = entry["permissions"] if entry else []
+            for action in (("grep", "glob") if entry else ()):
+                reset = {rule["resource"] for rule in installed
+                         if rule["action"] == action and rule["resource"] != "*"}
+                actual = [rule for rule in block if rule["action"] == action]
+                self.assertEqual({rule["resource"] for rule in actual}, reset,
+                                 "W-2/D6: solo las rutas de reset del agente instalado")
+                self.assertEqual(len(actual), len(reset),
+                                 "W-2: la región derivada no agrega reglas por ruta")
+                self.assertTrue(all(rule["effect"] == "allow" for rule in actual))
+            result[name] = leading_rules() + installed + block
+        return result
+
+    def assert_verdicts(self, agent_text, agent: str,
                         expectations: tuple[tuple[str, str, str], ...]) -> None:
         for tool, probe, expected in expectations:
             with self.subTest(agent=agent, tool=tool, probe=probe):
-                got = verdict(agent_text, tool, probe)
+                got = block_verdict(agent_text, tool, probe)
                 self.assertEqual(
                     got, expected,
                     msg=f"PD-7/I9: {agent} — {tool}({probe!r}) resolvió "
@@ -515,7 +436,7 @@ class TestPd7I9DerivedMaps(LayoutProject):
         proc = self.prepare()
         self.assertEqual(proc.returncode, 0,
                          msg=f"prepare falló: {proc.stdout} {proc.stderr}")
-        tw = require_derived(self, self.root, (TEST_WRITER,))[TEST_WRITER]
+        tw = self.block_rules((TEST_WRITER,))[TEST_WRITER]
         self.assert_verdicts(tw, TEST_WRITER, (
             ("read", "scripts/x.py", "deny"),
             ("read", "agents/y.md", "deny"),
@@ -526,8 +447,6 @@ class TestPd7I9DerivedMaps(LayoutProject):
             ("edit", "scripts/x.py", "deny"),
             ("edit", "docs/cdad-policy.json", "deny"),
         ))
-        assert_no_search_path_entries(self, {"cdad-test-writer.md": tw},
-                                      policy_path_probes("cdad"))
 
     def test_pd7_i9_maps_conventional_and_colocated_layouts(self) -> None:
         """PD-7/I9 (layouts convencional y co-ubicado): test-writer sin
@@ -539,8 +458,7 @@ class TestPd7I9DerivedMaps(LayoutProject):
         proc = self.prepare()
         self.assertEqual(proc.returncode, 0,
                          msg=f"prepare falló: {proc.stdout} {proc.stderr}")
-        pub = require_derived(
-            self, self.root, (TEST_WRITER, IMPLEMENTER, READER))
+        pub = self.block_rules((TEST_WRITER, IMPLEMENTER, READER))
         self.assert_verdicts(pub[TEST_WRITER], TEST_WRITER, (
             ("read", "src/app.py", "deny"),
             ("read", "src/test_mod.py", "allow"),      # co-ubicado declarado
@@ -562,8 +480,6 @@ class TestPd7I9DerivedMaps(LayoutProject):
             ("edit", "tests/test_a.py", "deny"),
             ("edit", "docs/specs/feat/spec.md", "deny"),
         ))
-        assert_no_search_path_entries(
-            self, pub, policy_path_probes("conventional"))
 
     def test_pd7_i9_maps_odoo_layout(self) -> None:
         """PD-7/I9 (layout Odoo addons/<m>/{models,views,tests}): el derivado
@@ -575,8 +491,7 @@ class TestPd7I9DerivedMaps(LayoutProject):
         proc = self.prepare()
         self.assertEqual(proc.returncode, 0,
                          msg=f"prepare falló: {proc.stdout} {proc.stderr}")
-        pub = require_derived(
-            self, self.root, (TEST_WRITER, TEST_WRITER_ODOO, IMPLEMENTER_ODOO))
+        pub = self.block_rules((TEST_WRITER, TEST_WRITER_ODOO, IMPLEMENTER_ODOO))
         self.assert_verdicts(pub[TEST_WRITER_ODOO], TEST_WRITER_ODOO, (
             ("read", "addons/m/models/m.py", "deny"),
             ("read", "addons/m/views/v.xml", "deny"),
@@ -596,7 +511,6 @@ class TestPd7I9DerivedMaps(LayoutProject):
             ("edit", "addons/m/views/v.xml", "allow"),
             ("edit", "addons/m/tests/test_m.py", "deny"),
         ))
-        assert_no_search_path_entries(self, pub, policy_path_probes("odoo"))
 
     def test_pd7_i9_policy_edit_deny_for_every_derived_role(self) -> None:
         """PD-7: la exclusión de docs/cdad-policy.json prevalece sobre
@@ -605,13 +519,12 @@ class TestPd7I9DerivedMaps(LayoutProject):
         proc = self.prepare()
         self.assertEqual(proc.returncode, 0,
                          msg=f"prepare falló: {proc.stdout} {proc.stderr}")
-        pub = require_derived(
-            self, self.root,
+        pub = self.block_rules(
             tuple(p.name for p in sorted(self.agents_src.glob("cdad-*.md"))))
         for name, text in pub.items():
             with self.subTest(agent=name):
                 self.assertEqual(
-                    verdict(text, "edit", "docs/cdad-policy.json"), "deny",
+                    block_verdict(text, "edit", "docs/cdad-policy.json"), "deny",
                     msg=f"PD-7: {name} puede editar docs/cdad-policy.json")
 
 
@@ -624,18 +537,19 @@ class TestPd8I9DerivedLifecycle(LayoutProject):
     LAYOUT = "cdad"
 
     def test_pd8_i9_hand_modified_derived_fails_without_overwrite(self) -> None:
-        """PD-8/I9: un derivado modificado a mano hace fallar el prepare
-        siguiente (rc≠0) SIN sobrescribirlo y sin publicar paquete."""
+        """PC-8/F2: una entrada editada rechaza sin sobrescribir config ni registro.
+        Sin este test el usuario podría perder una edición manual."""
         proc = self.prepare()
         self.assertEqual(proc.returncode, 0,
                          msg=f"primer prepare falló: {proc.stdout} {proc.stderr}")
-        derived = derived_dir(self.root) / "cdad-scribe.md"
-        require_derived(self, self.root, ("cdad-scribe.md",))
-        derived.write_text(
-            derived.read_text(encoding="utf-8") + "\n<!-- mano -->\n",
-            encoding="utf-8")
+        config = self.root / ".opencode" / "opencode.jsonc"
+        record = self.root / ".cdad-execution" / "opencode-agents.json"
+        doc = json.loads(config.read_text())
+        doc["agents"]["cdad-test-writer"]["permissions"].append(
+            {"action": "edit", "resource": "scripts/x.py", "effect": "allow"})
+        config.write_text(json.dumps(doc, indent=2) + "\n")
         mark_active_packet(self.root, "completed")
-        snapshot = published_derived(self.root)
+        snapshot = [(p.read_bytes(), p.stat().st_mtime_ns) for p in (config, record)]
         second = self.prepare(role="implementer", substage="green",
                               objective="encargo tras derivado a mano")
         self.assertNotEqual(
@@ -645,22 +559,18 @@ class TestPd8I9DerivedLifecycle(LayoutProject):
             second.stdout, "",
             msg="PD-8/I9: el fallo imprimió un paquete despachable")
         self.assertEqual(
-            published_derived(self.root), snapshot,
-            msg="PD-8/I9: el derivado modificado a mano fue sobrescrito")
-        self.assertIn(
-            "<!-- mano -->",
-            (derived_dir(self.root) / "cdad-scribe.md").read_text(encoding="utf-8"),
-            msg="PD-8/I9: los bytes del derivado a mano no se conservaron")
+            [(p.read_bytes(), p.stat().st_mtime_ns) for p in (config, record)],
+            snapshot, msg="PC-8/F2: la entrada modificada y el registro se conservan")
+        self.assertRegex(second.stderr, r"(?i)F2|modified|differ")
 
     def test_pd8_i9_reconciled_policy_regenerates_deriveds(self) -> None:
-        """PD-5/I9: tras reconciliar una política nueva, los derivados se
-        regeneran antes del próximo paquete (nueva denegación presente y
-        manifest con el hash de la revisión aceptada; el resto del agente
-        sigue byte a byte igual al origen)."""
+        """PC-4/PC-8: la política reconciliada se refleja en el bloque.
+        Sin este test el usuario podría despachar con permisos obsoletos."""
         proc = self.prepare()
         self.assertEqual(proc.returncode, 0,
                          msg=f"primer prepare falló: {proc.stdout} {proc.stderr}")
-        require_derived(self, self.root, (TEST_WRITER,))
+        config = self.root / ".opencode" / "opencode.jsonc"
+        before = config.read_bytes()
         # Revisión nueva de la política: raíz de implementación adicional.
         doc = json.loads((self.root / POLICY_FILE).read_text(encoding="utf-8"))
         doc["path_policy"]["implementation_roots"].append("vendor")
@@ -694,19 +604,15 @@ class TestPd8I9DerivedLifecycle(LayoutProject):
             second.returncode, 0,
             msg=f"prepare post-reconciliación falló: "
                 f"{second.stdout} {second.stderr}")
-        tw = require_derived(self, self.root, (TEST_WRITER,))[TEST_WRITER]
+        self.assertNotEqual(config.read_bytes(), before, "PC-4: el bloque debe reflejar la nueva política")
+        block = json.loads(config.read_text())["agents"]["cdad-test-writer"]["permissions"]
+        tw = leading_rules() + agent_entries(self.agents_src / TEST_WRITER) + block
         self.assertEqual(
-            verdict(tw, "read", "vendor/v.py"), "deny",
+            block_verdict(tw, "read", "vendor/v.py"), "deny",
             msg="PD-5/I9: los derivados no reflejan la revisión reconciliada "
                 "(vendor/ sigue legible para el test-writer)")
-        blob = (derived_dir(self.root) / MANIFEST).read_text(encoding="utf-8")
-        self.assertIn(
-            new_sha, blob,
-            msg="PD-5/I9: el manifest no registra la revisión aceptada")
-        origin = (self.agents_src / TEST_WRITER).read_text(encoding="utf-8")
-        self.assertEqual(
-            without_maps(tw), without_maps(origin),
-            msg="PD-8/I9: la regeneración alteró el agente fuera de los mapas")
+        record = json.loads((self.root / ".cdad-execution" / "opencode-agents.json").read_text())
+        self.assertIn("cdad-test-writer", record["entries"])
 
 
 # ------------------------------------------------- PD-8 / I10 / C2 guard CC

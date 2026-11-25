@@ -1,5 +1,3 @@
-> Publication presentation: personal paths, owner identifiers and session IDs in this feature directory and `tests/.native-record-evidence/` are sanitized. Original role evidence and receipts remain private and unchanged; the sanitized captures are not literal command transcripts.
-
 # Closure — native record without external configuration
 
 Owner approved the specification, review dispositions and Memory Bank drafts,

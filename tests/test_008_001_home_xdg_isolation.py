@@ -38,6 +38,7 @@ entre snapshots.
 from __future__ import annotations
 
 from _layout_support import write_declaration
+from _020_001_support import distinctive_agent
 
 import hashlib
 import json
@@ -50,18 +51,34 @@ import textwrap
 import unittest
 from pathlib import Path
 
-from test_005_005_t3_provenance import (  # noqa: E402
-    AGENTS_SUBDIR,
-    POLICY_DOC,
-    POLICY_REL,
-    make_adopted_root,
-)
-import test_005_005_t3_provenance as _provenance  # noqa: E402
 from test_004_002_t2_bootstrap import (  # noqa: E402
     REPO_ROOT,
     build_project,
     prepare_args,
 )
+
+# Layout constants the fixtures below need. Their definitions used to live in
+# tests/test_005_005_t3_provenance.py, deleted when PD-12..PD-14 were retired
+# (audit adjudication T-2); the definitions are carried over verbatim so no
+# retired provenance test is re-created and no fixture obligation changes.
+AGENTS_SUBDIR = (".config", "opencode", "agents")
+POLICY_REL = "docs/cdad-policy.json"
+# Política del layout CDAD (la real de este repo; fixture probado para la
+# derivación en 004-002 T5/T7, layout "cdad").
+POLICY_DOC = {
+    "schema_version": 1,
+    "path_policy": {
+        "test_roots": ["tests"],
+        "implementation_roots": ["agents", "skills", "scripts",
+                                 "sources", "build"],
+        "implementation_files": ["install.sh"],
+        "documentation_roots": ["docs"],
+        "colocated_test_roots": ["scripts", "agents"],
+        "colocated_test_prefixes": ["test_"],
+        "colocated_test_suffixes": ["_test.py"],
+    },
+    "temporary_roots": [".cdad-execution/tmp"],
+}
 
 PRODUCT_MODULE = REPO_ROOT / "skills" / "cdad-cycle" / "scripts" / "cdad_packet.py"
 
@@ -391,10 +408,11 @@ PC2_DRIVER = textwrap.dedent("""
     out = {}
     for step in args["steps"]:
         os.environ["HOME"] = step["home"]
+        os.environ["XDG_CONFIG_HOME"] = step.get("xdg", str(Path(step["home"]) / ".config"))
         os.environ.pop("CDAD_OPENCODE_AGENTS_DIR", None)
         if step.get("override"):
             os.environ["CDAD_OPENCODE_AGENTS_DIR"] = step["override"]
-        res = {"resolved": str(mod._derived_source_dir(Path(step["project"])))}
+        res = {"resolved": [str(p) for p in mod._opencode_agents_sources(Path(step["project"]))]}
         if step.get("prepare"):
             err = io.StringIO()
             try:
@@ -419,8 +437,7 @@ class TestPC2LazyOrigin(unittest.TestCase):
         agents = home.joinpath(*AGENTS_SUBDIR)
         agents.mkdir(parents=True)
         for src in sorted(REPO_ROOT.glob("agents/cdad-*.md")):
-            agents.joinpath(src.name).write_bytes(
-                src.read_bytes() + f"\nPC2-MARKER-{label}\n".encode())
+            distinctive_agent(src, agents / src.name, f"docs/pc2-{label}.md")
         return home
 
     def project(self, name: str) -> Path:
@@ -443,9 +460,10 @@ class TestPC2LazyOrigin(unittest.TestCase):
         return json.loads(proc.stdout.strip().splitlines()[-1])
 
     def published_markers(self, root: Path) -> list:
-        return sorted({line for p in (root / ".opencode" / "agents").glob("cdad-*.md")
-                       for line in p.read_text().splitlines()
-                       if line.startswith("PC2-MARKER-")})
+        config = json.loads((root / ".opencode" / "opencode.jsonc").read_text())
+        entries = config["agents"]["cdad-test-writer"]["permissions"]
+        return sorted({rule["resource"] for rule in entries
+                       if rule.get("resource", "").startswith("docs/pc2-")})
 
     def test_pc2_global_agents_origin_follows_current_home(self) -> None:
         h_import, h_b, h_c = (self.home_with_agents(x) for x in ("imp", "b", "c"))
@@ -456,71 +474,50 @@ class TestPC2LazyOrigin(unittest.TestCase):
             {"name": "c", "home": str(h_c), "project": str(p_c),
              "prepare": prepare_args(p_c)},
         ])
-        self.assertEqual(out["b"]["resolved"], str(h_b.joinpath(*AGENTS_SUBDIR)),
+        self.assertEqual(out["b"]["resolved"], [str(h_b.joinpath(*AGENTS_SUBDIR))],
                          msg=f"PC-2: tras cambiar HOME el fallback sigue al HOME vigente: {out!r}")
-        self.assertEqual(out["c"]["resolved"], str(h_c.joinpath(*AGENTS_SUBDIR)),
+        self.assertEqual(out["c"]["resolved"], [str(h_c.joinpath(*AGENTS_SUBDIR))],
                          msg=f"PC-2: un segundo cambio de HOME cambia el fallback sin reimportar: {out!r}")
-        self.assertEqual(self.published_markers(p_b), ["PC2-MARKER-b"],
+        self.assertEqual(self.published_markers(p_b), ["docs/pc2-b.md"],
                          msg="PC-2: prepare consume los bytes de los agentes del HOME vigente (b)")
-        self.assertEqual(self.published_markers(p_c), ["PC2-MARKER-c"],
+        self.assertEqual(self.published_markers(p_c), ["docs/pc2-c.md"],
                          msg="PC-2: prepare consume los bytes de los agentes del HOME vigente (c)")
 
     def test_pc2_precedence_override_activation_fallback(self) -> None:
-        h_import, h_now = self.home_with_agents("imp"), self.home_with_agents("now")
+        """020-001 D11/PC-4: override vence XDG y XDG vence HOME por id.
+
+        Sin este test el usuario podría recibir permisos de otra instalación.
+        """
+        h_import, home = self.home_with_agents("imp"), self.home_with_agents("home")
+        xdg_home = self.home_with_agents("xdg")
         override = self.home_with_agents("ovr").joinpath(*AGENTS_SUBDIR)
-        adopted = make_adopted_root(self.base, "act")
-        # Marcador propio de la activación, con manifiesto coherente con los bytes.
-        manifest_path = adopted / ".cdad-install-manifest.json"
-        manifest = json.loads(manifest_path.read_text())
-        for agent in sorted(adopted.joinpath(*AGENTS_SUBDIR).glob("cdad-*.md")):
-            agent.write_bytes(agent.read_bytes() + b"\nPC2-MARKER-act\n")
-            rel = (Path(*AGENTS_SUBDIR) / agent.name).as_posix()
-            manifest["artifacts"][rel]["sha256"] = hashlib.sha256(
-                agent.read_bytes()).hexdigest()
-        manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
-        projects = {}
-        for name in ("override", "activation"):
-            root = projects[name] = self.project("p" + name)
-            # Módulo, no la clase: importarla la haría recolectar aquí.
-            _provenance.ProvenanceCase.write_registry(None, root, adopted)
-        projects["fallback"] = self.project("pfallback")
-        projects["absent"] = self.project("pabsent")
-        empty_home = self.base / "home-empty"
-        empty_home.mkdir()
-        homes = {"override": h_now, "activation": h_now, "fallback": h_now,
-                 "absent": empty_home}
-        steps = [{"name": n, "home": str(homes[n]), "project": str(projects[n]),
-                  "prepare": prepare_args(projects[n])} for n in homes]
+        xdg = xdg_home / ".config"
+        projects = {name: self.project("p" + name)
+                    for name in ("override", "xdg", "home")}
+        steps = [
+            {"name": name, "home": str(home), "project": str(projects[name]),
+             "xdg": str(xdg if name != "home" else self.base / "empty-xdg"),
+             "prepare": prepare_args(projects[name])}
+            for name in projects
+        ]
         steps[0]["override"] = str(override)
         out = self.drive(h_import, steps)
-        self.assertEqual(out["override"]["resolved"], str(override),
-                         msg=f"PC-2: el override explícito vence a activación y HOME: {out!r}")
-        self.assertEqual(out["activation"]["resolved"],
-                         str(adopted.joinpath(*AGENTS_SUBDIR)),
-                         msg=f"PC-2: la activación vence a HOME: {out!r}")
-        self.assertEqual(out["fallback"]["resolved"], str(h_now.joinpath(*AGENTS_SUBDIR)),
-                         msg=f"PC-2: sin override ni activación, HOME vigente: {out!r}")
-        self.assertEqual(out["absent"]["resolved"],
-                         str(empty_home.joinpath(*AGENTS_SUBDIR)),
-                         msg=f"PC-2: origen ausente conserva la ruta contractual del HOME vigente: {out!r}")
-        # Consumo real del origen: cada variante publica los bytes de su nivel.
-        self.assertEqual((out["override"]["rc"], self.published_markers(projects["override"])),
-                         (0, ["PC2-MARKER-ovr"]),
-                         msg=f"PC-2: prepare consume los agentes del override: {out!r}")
-        self.assertEqual((out["activation"]["rc"],
-                          self.published_markers(projects["activation"])),
-                         (0, ["PC2-MARKER-act"]),
-                         msg=f"PC-2: prepare consume los agentes adoptados: {out!r}")
-        self.assertEqual((out["fallback"]["rc"], self.published_markers(projects["fallback"])),
-                         (0, ["PC2-MARKER-now"]),
-                         msg=f"PC-2: prepare consume los agentes del HOME vigente: {out!r}")
-        # Contrato existente (004-002 R9): rc 0 + aviso por stderr, sin derivados.
-        self.assertEqual(out["absent"]["rc"], 0,
-                         msg=f"PC-2: origen ausente conserva rc 0 (R9): {out!r}")
-        self.assertRegex(out["absent"]["stderr"], r"deriv|agent",
-                         msg=f"PC-2: origen ausente avisa que no publicó derivados: {out!r}")
-        self.assertEqual(sorted((projects["absent"] / ".opencode" / "agents").glob("cdad-*.md")),
-                         [], msg="PC-2: origen ausente no publica agentes")
+        for name, expected in (("override", "ovr"), ("xdg", "xdg"), ("home", "home")):
+            with self.subTest(source=name):
+                self.assertEqual(out[name]["rc"], 0, out[name])
+                self.assertEqual(self.published_markers(projects[name]),
+                                 [f"docs/pc2-{expected}.md"])
+        empty = self.base / "home-empty"
+        empty.mkdir()
+        absent = self.project("pabsent")
+        missing = self.drive(h_import, [
+            {"name": "absent", "home": str(empty), "project": str(absent),
+             "prepare": prepare_args(absent)},
+        ])["absent"]
+        self.assertEqual(missing["rc"], 0, missing)
+        self.assertRegex(missing["stderr"], r"deriv|agent")
+        self.assertFalse((absent / ".opencode" / "opencode.jsonc").exists())
+        self.assertFalse((absent / ".cdad-execution" / "opencode-agents.json").exists())
 
 
 # ---------------------------------------------------------------- PC-3

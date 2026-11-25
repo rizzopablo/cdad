@@ -344,12 +344,12 @@ T1’s exact modification paths are enumerated in its task text; the empty block
 
 ## Evidence and limitations
 
-Commands executed from `<repo>` included:
+Commands executed from `/home/<user>/clawd/projects/cdad/cdad` included:
 
 ```sh
-python3 scripts/cdad_packet.py validate-request --project-root <repo> --request .cdad/packets/019-002-effective-discovery-instructions-architect-draft-005/REQUEST.json
+python3 scripts/cdad_packet.py validate-request --project-root /home/<user>/clawd/projects/cdad/cdad --request .cdad/packets/019-002-effective-discovery-instructions-architect-draft-005/REQUEST.json
 
-python3 scripts/cdad_packet.py validate-packet --project-root <repo> --request .cdad/packets/019-002-effective-discovery-instructions-architect-draft-005/REQUEST.json --packet .cdad/packets/019-002-effective-discovery-instructions-architect-draft-005/PACKET.md
+python3 scripts/cdad_packet.py validate-packet --project-root /home/<user>/clawd/projects/cdad/cdad --request .cdad/packets/019-002-effective-discovery-instructions-architect-draft-005/REQUEST.json --packet .cdad/packets/019-002-effective-discovery-instructions-architect-draft-005/PACKET.md
 
 git status --short
 git diff --stat

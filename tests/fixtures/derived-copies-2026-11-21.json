@@ -1,0 +1,1641 @@
+{
+  "policies": {
+    "private": {
+      "derived": {
+        "cdad-architect": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-architect-odoo": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-implementer": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "src/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "lib/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "install.sh"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*_test.go"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.js"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.ts"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.mjs"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.cjs"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.spec.ts"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.spec.js"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/test_*.py"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-implementer-odoo": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "src/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "lib/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "install.sh"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*_test.go"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.js"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.ts"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.mjs"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.cjs"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.spec.ts"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.spec.js"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/test_*.py"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-orchestrator": [
+          {
+            "action": "*",
+            "effect": "allow",
+            "resource": "*"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          }
+        ],
+        "cdad-reviewer": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-reviewer-odoo": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-scribe": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-scribe-odoo": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-test-writer": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "src/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "lib/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "install.sh"
+          },
+          {
+            "action": "read",
+            "effect": "allow",
+            "resource": "tests/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": ".cdad-execution/tmp"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": ".cdad-execution/tmp/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-test-writer-odoo": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "src/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "lib/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "install.sh"
+          },
+          {
+            "action": "read",
+            "effect": "allow",
+            "resource": "tests/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": ".cdad-execution/tmp"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": ".cdad-execution/tmp/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/.sensitive-patterns.local/**"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ]
+      },
+      "label": "private",
+      "policy": {
+        "path_policy": {
+          "documentation_roots": [
+            "docs",
+            "cdad"
+          ],
+          "implementation_files": [
+            "install.sh"
+          ],
+          "implementation_roots": [
+            "src",
+            "lib"
+          ],
+          "private_paths": [
+            "tests/.sensitive-patterns.local"
+          ],
+          "test_roots": [
+            "tests"
+          ]
+        },
+        "schema_version": 1,
+        "temporary_roots": [
+          ".cdad-execution/tmp"
+        ]
+      }
+    },
+    "product": {
+      "derived": {
+        "cdad-architect": [
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-architect-odoo": [
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-implementer": [
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "src/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "lib/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "install.sh"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*_test.go"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.js"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.ts"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.mjs"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.cjs"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.spec.ts"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.spec.js"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/test_*.py"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-implementer-odoo": [
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "src/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "lib/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "install.sh"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*_test.go"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.js"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.ts"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.mjs"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.cjs"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.spec.ts"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.spec.js"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/test_*.py"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-orchestrator": [
+          {
+            "action": "*",
+            "effect": "allow",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          }
+        ],
+        "cdad-reviewer": [
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-reviewer-odoo": [
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-scribe": [
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-scribe-odoo": [
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-test-writer": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "src/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "lib/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "install.sh"
+          },
+          {
+            "action": "read",
+            "effect": "allow",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": ".cdad-execution/tmp"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": ".cdad-execution/tmp/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-test-writer-odoo": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "src/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "lib/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "install.sh"
+          },
+          {
+            "action": "read",
+            "effect": "allow",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": ".cdad-execution/tmp"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": ".cdad-execution/tmp/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ]
+      },
+      "label": "product",
+      "policy": {
+        "path_policy": {
+          "documentation_roots": [
+            "docs",
+            "cdad"
+          ],
+          "implementation_files": [
+            "install.sh"
+          ],
+          "implementation_roots": [
+            "src",
+            "lib"
+          ],
+          "test_roots": [
+            "tests"
+          ]
+        },
+        "schema_version": 1,
+        "temporary_roots": [
+          ".cdad-execution/tmp"
+        ]
+      }
+    },
+    "temporary": {
+      "derived": {
+        "cdad-architect": [
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-architect-odoo": [
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-implementer": [
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "src/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "lib/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "install.sh"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*_test.go"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.js"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.ts"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.mjs"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.cjs"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.spec.ts"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.spec.js"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/test_*.py"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-implementer-odoo": [
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "src/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "lib/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "install.sh"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*_test.go"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.js"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.ts"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.mjs"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.test.cjs"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.spec.ts"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/*.spec.js"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "**/test_*.py"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-orchestrator": [
+          {
+            "action": "*",
+            "effect": "allow",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          }
+        ],
+        "cdad-reviewer": [
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-reviewer-odoo": [
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-scribe": [
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-scribe-odoo": [
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-test-writer": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "src/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "lib/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "install.sh"
+          },
+          {
+            "action": "read",
+            "effect": "allow",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "scratch"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "scratch/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ],
+        "cdad-test-writer-odoo": [
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "src/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "lib/**"
+          },
+          {
+            "action": "read",
+            "effect": "deny",
+            "resource": "install.sh"
+          },
+          {
+            "action": "read",
+            "effect": "allow",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "*"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "tests/**"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "scratch"
+          },
+          {
+            "action": "edit",
+            "effect": "allow",
+            "resource": "scratch/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "docs/cdad-policy.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".opencode/agents/**"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": "cdad/project-layout.json"
+          },
+          {
+            "action": "edit",
+            "effect": "deny",
+            "resource": ".cdad/project-layout.json"
+          },
+          {
+            "action": "shell",
+            "effect": "allow",
+            "resource": "*"
+          }
+        ]
+      },
+      "label": "temporary",
+      "policy": {
+        "path_policy": {
+          "documentation_roots": [
+            "docs",
+            "cdad"
+          ],
+          "implementation_files": [
+            "install.sh"
+          ],
+          "implementation_roots": [
+            "src",
+            "lib"
+          ],
+          "test_roots": [
+            "tests"
+          ]
+        },
+        "schema_version": 1,
+        "temporary_roots": [
+          "scratch"
+        ]
+      }
+    }
+  },
+  "provenance": {
+    "captured_at": "2026-11-21",
+    "command": "python3 scripts/cdad_packet.py prepare --project-root <tmp> --role test-writer --substage red",
+    "method": "public CLI prepare; read only published .opencode/agents/cdad-*.md permissions",
+    "note": "RHS of PC-4: today's _rewrite_derived_agent output as observed. The derivation is unchanged by 020-001 (I-3), so this frozen baseline stays valid after the product copies are retired.",
+    "source": "docs/specs/020-001-project-permissions-in-config/fixtures/installed-agents"
+  }
+}

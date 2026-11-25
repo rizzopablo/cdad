@@ -166,14 +166,19 @@ accepted revision instead of resuming the old one.
 
 ## 7. Runtime mechanisms
 
-- **OpenCode** — `prepare` publishes project-local derived agents under
-  `.opencode/agents/` from the installed agents
-  (`$CDAD_OPENCODE_AGENTS_DIR` or `~/.config/opencode/agents`) and the project
-  policy, with the `.cdad-derived.json` manifest.
+- **OpenCode** — `prepare` publishes the project's permissions for the installed
+  CDAD agents in `.opencode/opencode.jsonc` (`agents.<id>.permissions`) plus an
+  operational render record. It copies no agent body: the runtime loads the
+  installed agents (`$CDAD_OPENCODE_AGENTS_DIR`, else the XDG and HOME agents
+  directories), and their mode and model come from that installation. A project
+  that still holds copies of the retired publication (`.opencode/agents/cdad-*.md`
+  listed in the `.cdad-derived.json` manifest) has them retired by `prepare` only
+  while they are intact and manifest-owned; a modified copy makes `prepare` refuse,
+  naming the file.
   - **Mechanism limit (declared, PD-15).** The only path barrier verified live
     in OpenCode is `read` (reading and listing: a denied path stays denied
     across absolute, relative and `..` variants — t7-live-walk.md §2, §4). The
-    derived agents also declare `edit` maps by path, but in OpenCode 2.0.16 the
+    published permissions also declare `edit` maps by path, but in OpenCode 2.0.16 the
     live probe did not observe them applied (W-3: `write` created files and
     `edit` modified `docs/cdad-policy.json` despite the deny): they are
     documentation of intent, not a guarantee. `grep`/`glob` are not scoped by
@@ -280,19 +285,15 @@ The operation, its classes and their checks are the contract of the approved
 feature spec (`docs/specs/005-012-transition-registration/spec.md` §2.1-§2.3);
 this section names the operation, it does not restate the checks.
 
-## 10. Retirar un paquete preparado y republicar los agentes derivados
+## 10. Retirar un paquete preparado
 
-Two INDEPENDENT operations of `cdad_packet.py`. Neither of them prepares a packet,
-and each solves exactly one of the two blocks: an assignment that never reached a
-dispatch, and derived agents that lag behind the installed source.
+One operation of `cdad_packet.py` retires an assignment that never reached a
+dispatch. It prepares no packet: the next `prepare` publishes a successor.
 
 ```sh
 # retirar el paquete ACTIVO `prepared` que nunca llegó a despacharse
 python3 <skill>/scripts/cdad_packet.py register-transition --project-root <root> \
     --transition withdraw --packet <packet-id> --note "<motivo>"
-
-# republicar los agentes derivados del proyecto desde la instalación resuelta
-python3 <skill>/scripts/cdad_packet.py republish-agents --project-root <root>
 ```
 
 **`withdraw` is not a disposition and not a replacement** (§8). The disposition
@@ -320,22 +321,6 @@ created, because nothing was delivered (`references/continuity.md`).
 The complete contract — checks, rejections, idempotency and continuity — is the
 approved spec `docs/specs/007-006-withdraw-and-republish/spec.md` §«Contrato CLI»;
 this section names the operations and their place, it does not restate the checks.
-
-**`republish-agents`** republishes the project's derived agents and their manifest
-from the resolved installed source, reusing the constructor and the publication
-guarantees of `prepare` (permissions, accepted temporaries, provenance, manifest,
-local hand-modification detection and retirement of the administered names the
-source stopped deploying). It admits an active packet `prepared`, `dispatched` or
-terminal and **does not operate on it**: the cycle state, the packets, the policy
-and the continuity stay identical (I5). Matching bytes are a success without
-rewriting the destination; with no installed source — or without a verifiable v2
-context and accepted policy revision — it rejects explicitly instead of claiming a
-republication it did not publish. The `model:` line of a derived agent belongs
-to the project owner: an edit limited to it is not a hand modification, and
-`prepare`/`republish-agents` keep it across source updates (recorded as
-`project_model` in the manifest). Without it the installed `model:` is
-inherited, absence included: CDAD does not choose the model (I6). Never resolve
-a model-only edit with `git checkout` or a republication.
 
 ## Suspended units
 

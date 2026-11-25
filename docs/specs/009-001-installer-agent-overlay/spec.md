@@ -125,3 +125,16 @@ Aplican a **ambos destinos runtime**, sin exigir cuotas de escenarios equivalent
 2. **PC-7 cambia una decisión real de borrado.** Hoy un archivo cuyo digest coincide se considera removible
    (`install.sh:659-667,1462-1487`); tras registrar los bytes con overlay, esa regla lo borraría si no se
    incorpora la protección.
+
+## 9. Amendment — the always-deploy-with-backup contract (2026-11-22)
+
+Recorded owner decision (2026-11-19), documented here because
+`tests/install_backup_oracle.py` protects it and the live inventory needs a
+recoverable contract: `install.sh` **always** writes the current staging bytes
+(plus the user's `model:` overlay on agents) to every managed destination. When
+the existing destination differs from what is about to be written, the current
+bytes are saved as a backup **before** overwriting; a difference never stops the
+install. Symlinks and non-regular files at a destination are still never written
+through. The contract does not fix where the backup lives or how it is named: a
+backup is any regular, non-symlink file under the install root, other than the
+destination itself, whose bytes are exactly the previous content.

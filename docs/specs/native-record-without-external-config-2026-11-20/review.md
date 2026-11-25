@@ -3,7 +3,7 @@
 **Verdict: no blocking findings.** The product commit `5be4ff93` meets PC-1 through PC-9. The three test commits keep every original check and the same 36 test IDs. Two optional findings and one nit are left for you to prioritise. I don't approve the spec, deploy or publish anything.
 
 ## Intake
-- I ran `cdad_packet.py intake --project-root <repo> --received docs/specs/native-record-without-external-config-2026-11-20/review-dispatch-001.txt` on the capture file. It returned rc=0, route C, with the packet and execution IDs matching.
+- I ran `cdad_packet.py intake --project-root /home/<user>/clawd/projects/cdad/cdad --received docs/specs/native-record-without-external-config-2026-11-20/review-dispatch-001.txt` on the capture file. It returned rc=0, route C, with the packet and execution IDs matching.
 - The capture file is identical to the dispatch I received. `spec.md` sha256 is `cb0ded8a…b97109c`, matching the contract.
 - That check confirms the structure only, not where the capture came from.
 

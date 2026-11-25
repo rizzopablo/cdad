@@ -21,7 +21,7 @@ La propuesta de **tres rondas por familia** tiene una justificación cualitativa
 La validación manual de ruta C incluyó la comparación de la identificación recibida con `render --route C`, la comprobación de los hashes anteriores y la ejecución de:
 
 ```sh
-python3 ~/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-packet \
+python3 /home/<user>/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-packet \
   --project-root "$PWD" \
   --request .cdad/packets/019-005-bounded-review-cycles-reviewer-plan-review-001/REQUEST.json \
   --packet .cdad/packets/019-005-bounded-review-cycles-reviewer-plan-review-001/PACKET.md

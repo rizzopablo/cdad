@@ -74,6 +74,7 @@ from test_004_002_t5_runtime import (  # noqa: E402
     require_derived,
 )
 from pd10_permission_semantics import verdict  # noqa: E402
+from _opencode_eval import verdict as block_verdict
 from test_004_002_t1_policy import parse_classify, run_classify  # noqa: E402
 from test_004_002_t2_bootstrap import (  # noqa: E402
     SCRIPT,
@@ -355,34 +356,29 @@ class TestT5ReviewFixDeriveds(LayoutProject):
         return proc
 
     def test_reviewfix_b1_derived_edit_deny_on_agents_dir(self) -> None:
-        """B1 (inv. 3, PD-7): en TODOS los derivados OpenCode publicados,
-        edit sobre .opencode/agents/** (un derivado y el manifiesto) resuelve
-        deny — los derivados no son fuentes editables por ningún rol
-        (evaluador único de pd10). Control: el edit de tests sigue allow."""
+        """020-001 PC-7: ninguna entrada permite editar la config de permisos.
+
+        Sin este test el usuario podría recibir un rol capaz de ampliar sus
+        propios permisos. Los controles conservan las barreras de cada rol.
+        """
         self.require_prepare_ok(label="B1 derivados")
-        pub_names = tuple(sorted(published_derived(self.root)))
-        pub = require_derived(self, self.root, pub_names)  # str decodificado
-        self.assertTrue(
-            pub, msg="B1: no hay derivados publicados (precondición)")
-        for name, text in sorted(pub.items()):
-            with self.subTest(agent=name, probe=DERIVED_AGENT_REL):
-                self.assertEqual(
-                    verdict(text, "edit", DERIVED_AGENT_REL), "deny",
-                    msg=f"B1: el derivado {name} permite editar "
-                        f"{DERIVED_AGENT_REL} (su propia fuente derivada)")
-            with self.subTest(agent=name, probe=DERIVED_MANIFEST_REL):
-                self.assertEqual(
-                    verdict(text, "edit", DERIVED_MANIFEST_REL), "deny",
-                    msg=f"B1: el derivado {name} permite editar el manifiesto "
-                        f"{DERIVED_MANIFEST_REL}")
+        pub = json.loads((self.root / ".opencode" / "opencode.jsonc")
+                         .read_text(encoding="utf-8"))["agents"]
+        self.assertTrue(pub, msg="PC-7: ninguna entrada publicada")
+        for name, entry in sorted(pub.items()):
+            with self.subTest(agent=name):
+                self.assertEqual(block_verdict(entry["permissions"], "edit",
+                                               ".opencode/opencode.jsonc"), "deny")
         with self.subTest(control="tw edit tests"):
             self.assertEqual(
-                verdict(pub[TEST_WRITER], "edit", "tests/test_a.py"), "allow",
+                block_verdict(pub[TEST_WRITER.removesuffix(".md")]["permissions"],
+                              "edit", "tests/test_a.py"), "allow",
                 msg="B1 control: el derivado test-writer sigue pudiendo "
                     "editar tests")
         with self.subTest(control="imp edit tests"):
             self.assertEqual(
-                verdict(pub[IMPLEMENTER], "edit", "tests/test_a.py"), "deny",
+                block_verdict(pub[IMPLEMENTER.removesuffix(".md")]["permissions"],
+                              "edit", "tests/test_a.py"), "deny",
                 msg="B1 control: el derivado implementer no edita tests")
 
     def test_reviewfix_b3_nested_tests_dir_not_amplified(self) -> None:
@@ -430,18 +426,20 @@ class TestT5ReviewFixDeriveds(LayoutProject):
             msg=f"B3 control: el clasificador no da 'implementation' para "
                 f"src/tests/x.py (rc={cls.returncode}: {cls.stdout} {cls.stderr})")
         self.require_prepare_ok(role="test-writer", label="B3 prepare")
-        pub = require_derived(self, self.root, (TEST_WRITER, IMPLEMENTER))
-        tw, imp = pub[TEST_WRITER], pub[IMPLEMENTER]
+        pub = json.loads((self.root / ".opencode" / "opencode.jsonc")
+                         .read_text(encoding="utf-8"))["agents"]
+        tw = pub[TEST_WRITER.removesuffix(".md")]["permissions"]
+        imp = pub[IMPLEMENTER.removesuffix(".md")]["permissions"]
         for tool in ("edit", "read"):
             with self.subTest(agent=TEST_WRITER, tool=tool):
                 self.assertEqual(
-                    verdict(tw, tool, "src/tests/x.py"), "deny",
+                    block_verdict(tw, tool, "src/tests/x.py"), "deny",
                     msg=f"B3: el mapa del test-writer resuelve {tool} "
                         f"('src/tests/x.py') permitido — amplifica la "
                         f"política (PD-7: nunca ampliar)")
         with self.subTest(agent=IMPLEMENTER, tool="edit"):
             self.assertEqual(
-                verdict(imp, "edit", "src/tests/x.py"), "deny",
+                block_verdict(imp, "edit", "src/tests/x.py"), "deny",
                 msg="B3 (reformulado 006-005/B-1): el mapa del implementer "
                     "resuelve edit ('src/tests/x.py') permitido — la barrera "
                     "del rol del implementer NIEGA los tests (convencionales, "
@@ -449,33 +447,6 @@ class TestT5ReviewFixDeriveds(LayoutProject):
                     "de implementación; el derivado aplica la barrera del "
                     "agente generado restringida por la política, nunca "
                     "ampliada (decisión B-1)")
-
-    def test_reviewfix_r2_removed_source_orphan_derived_retired(self) -> None:
-        """R2 (PD-8/PD-5): si una fuente desaparece del origen y se regenera
-        (nuevo prepare tras completar el paquete), el derivado previo listado
-        en el manifiesto se RETIRA de .opencode/agents/ y del manifiesto; un
-        archivo ajeno sobrevive."""
-        self.require_prepare_ok(label="R2 primer prepare")
-        foreign = self.root / DERIVED_DIR / "mi-agente-ajeno.md"
-        foreign.write_text("# ajeno\n", encoding="utf-8")
-        mark_active_packet(self.root, "completed")
-        (self.agents_src / "cdad-architect.md").unlink()
-        second = self.require_prepare_ok(role="implementer", substage="green",
-                                         label="R2 regeneración")
-        pub = published_derived(self.root)
-        self.assertNotIn(
-            "cdad-architect.md", pub,
-            msg=f"R2: el derivado huérfano cdad-architect.md (sin fuente en "
-                f"el origen) sigue activo tras regenerar (rc regeneración="
-                f"{second.returncode})")
-        manifest = self.root / DERIVED_DIR / MANIFEST
-        self.assertTrue(manifest.is_file(), msg="R2: manifiesto ausente")
-        self.assertNotIn(
-            "cdad-architect.md", manifest.read_text(encoding="utf-8"),
-            msg="R2: el manifiesto nuevo aún declara el derivado retirado")
-        self.assertEqual(
-            foreign.read_text(encoding="utf-8"), "# ajeno\n",
-            msg="R2: la regeneración tocó un archivo ajeno")
 
     def test_reviewfix_r3_source_without_frontmatter_fails_cleanly(self) -> None:
         """R3 (PD-8): una fuente instalada sin frontmatter produce rc 2 con
@@ -499,22 +470,6 @@ class TestT5ReviewFixDeriveds(LayoutProject):
         self.assertEqual(
             tree_snapshot(self.root), before,
             msg="R3: el fallo publicó algo (escrituras parciales)")
-
-    def test_reviewfix_r7_manifest_records_source_provenance(self) -> None:
-        """R7 (PD-8, §2 artefactos): el manifiesto registra la PROCEDENCIA de
-        cada derivado. Supuesto documentado: la procedencia se observa como
-        cualquier clave o valor del manifiesto cuyo texto contiene la ruta del
-        directorio de origen (el dir fuente pasado por CDAD_OPENCODE_AGENTS_DIR)."""
-        self.require_prepare_ok(label="R7 prepare")
-        manifest = self.root / DERIVED_DIR / MANIFEST
-        self.assertTrue(manifest.is_file(), msg="R7: manifiesto ausente")
-        doc = json.loads(manifest.read_text(encoding="utf-8"))
-        values = list(json_scalar_values(doc))
-        self.assertIn(
-            str(self.agents_src), values,
-            msg=f"R7: el manifiesto no registra el directorio de origen de "
-                f"los derivados ({str(self.agents_src)!r} ausente en "
-                f"{values[:12]}…)")
 
     def test_reviewfix_r9_missing_agents_dir_warns_on_stderr(self) -> None:
         """R9 (PD-8): con política presente y CDAD_OPENCODE_AGENTS_DIR
@@ -547,6 +502,10 @@ class TestT5ReviewFixDeriveds(LayoutProject):
         self.assertEqual(
             published_derived(self.root), {},
             msg="R9 control: se publicaron derivados con el dir inexistente")
+        self.assertFalse((self.root / ".opencode" / "opencode.jsonc").exists(),
+                         "020-001 F7: sin fuentes ni copias no se escribe config")
+        self.assertFalse((self.root / ".cdad-execution" / "opencode-agents.json").exists(),
+                         "020-001 F7: sin fuentes ni copias no se escribe registro")
 
 
 if __name__ == "__main__":

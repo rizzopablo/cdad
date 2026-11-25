@@ -11,7 +11,7 @@ overwrite the finalized receipt.
 What was done instead, without fabricating a valid reception:
 
 - The architect's actual final text was read from its native session
-  `<session>` and preserved byte-identically as
+  `ses_e19845771ffeBaUPpjvq0yH0UU` and preserved byte-identically as
   `.cdad/inbox/019-004-project-layout-and-dispatch-intake-architect-draft-001.md`
   (sha256 `51385269290e90d804a39a5d330a07e0733f176f2fbda5c230c74590a4e2ce90`).
 - `spec.md` and `plan.md` were materialized from that text as declared in

@@ -143,6 +143,9 @@ Ningún fallo es ImportError/SyntaxError/NameError ni error de fixture.
 from __future__ import annotations
 
 from _layout_support import write_declaration
+from _opencode_eval import agent_entries, block_entries, composed, leading_rules, verdict
+from _020_001_support import load_config, INSTALLED
+from test_004_002_t5_runtime import policy_doc
 
 import datetime as dt
 import json
@@ -197,7 +200,7 @@ ENVELOPE_KEYS = OUTPUT_KEYS
 
 # Los AGENTES GENERADOS (fuente I9) son la salida declarada del generador
 # (`agents/cdad-*.md`): artefactos legibles, comparados con sus derivados.
-GENERATED_AGENTS_DIR = REPO_ROOT / "agents"
+GENERATED_AGENTS_DIR = INSTALLED
 
 # La política VIGENTE de layout CDAD (la que declara el paquete de esta
 # ejecución: `docs/cdad-policy.json`, sha256 f508ab1e…). Se copia al proyecto
@@ -269,13 +272,13 @@ class ReviewFixB1Case(unittest.TestCase):
             path.name: path.read_text(encoding="utf-8")
             for path in sorted(self.agents_src.glob("cdad-*.md"))
         }
-        self.derived: dict[str, str] = {}
-        base = self.root / ".opencode" / "agents"
-        if base.is_dir():
-            self.derived = {
-                path.name: path.read_text(encoding="utf-8")
-                for path in sorted(base.glob("cdad-*.md"))
-            }
+        self.derived = {}
+        if self.prepare.returncode == 0:
+            config = load_config(self.root)
+            for name in IMPLEMENTER_AGENTS:
+                agent_id = Path(name).stem
+                self.derived[name] = composed(leading_rules(), agent_entries(name),
+                                              block_entries(config, agent_id))
 
     # -- fixture ---------------------------------------------------------
 
@@ -283,12 +286,7 @@ class ReviewFixB1Case(unittest.TestCase):
         """La política de layout CDAD vigente, con `private_paths` sustituida
         por una ruta FICTICIA del fixture (el archivo privado real no se lee
         ni se nombra)."""
-        source = REPO_ROOT / PROJECT_POLICY_REL
-        self.assertTrue(
-            source.is_file(),
-            msg="B-1 (precondición): la política del proyecto no existe: %s"
-                % PROJECT_POLICY_REL)
-        document = json.loads(source.read_text(encoding="utf-8"))
+        document = policy_doc("cdad")
         path_policy = document["path_policy"]
         path_policy["private_paths"] = list(PRIVATE_PATHS)
         for root in ("scripts", "skills", "sources"):
@@ -347,7 +345,7 @@ class TestB1RoleBarrierWins(ReviewFixB1Case):
             derived_text = self.derived[agent]
             for probe in DENY_PROBES:
                 with self.subTest(agent=agent, probe=probe):
-                    got = write_verdict(derived_text, probe)
+                    got = verdict(derived_text, "write", probe)
                     self.assertEqual(
                         got, "deny",
                         msg="review-fix B-1 (006-005): el derivado %s resuelve "
@@ -375,7 +373,7 @@ class TestB1RoleBarrierWins(ReviewFixB1Case):
             for probe in ALL_PROBES:
                 with self.subTest(agent=agent, probe=probe):
                     generated = write_verdict(self.generated[agent], probe)
-                    derived = write_verdict(self.derived[agent], probe)
+                    derived = verdict(self.derived[agent], "write", probe)
                     self.assertIn(
                         derived, ("allow", "deny"),
                         msg="review-fix B-1 (006-005): el derivado %s resuelve "
@@ -402,7 +400,7 @@ class TestB1RoleBarrierWins(ReviewFixB1Case):
         for agent in IMPLEMENTER_AGENTS:
             for probe in IMPLEMENTATION_CODE:
                 with self.subTest(agent=agent, probe=probe):
-                    got = write_verdict(self.derived[agent], probe)
+                    got = verdict(self.derived[agent], "write", probe)
                     self.assertEqual(
                         got, "allow",
                         msg="review-fix B-1 (006-005): el derivado %s resuelve "

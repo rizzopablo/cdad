@@ -826,8 +826,21 @@ store_path = _sessions_db_path()
 # variante gobierna (el fixture grueba el hecho).
 pwd_value = os.environ.get("PWD")
 project_dir = Path(pwd_value) if pwd_value else Path(os.getcwd())
-agent_found_in_project = (project_dir / ".opencode" / "agents"
-                          / (agent_id + ".md")).is_file()
+try:
+    config = json.loads((project_dir / ".opencode" / "opencode.jsonc").read_text())
+    entry_found = isinstance(config.get("agents", {}).get(agent_id), dict)
+except (OSError, ValueError, AttributeError):
+    entry_found = False
+declared = os.environ.get("CDAD_OPENCODE_AGENTS_DIR")
+if declared:
+    sources = [Path(declared).expanduser()]
+else:
+    xdg = os.environ.get("XDG_CONFIG_HOME", "")
+    sources = ([Path(xdg) / "opencode" / "agents"]
+               if xdg and Path(xdg).is_absolute() else [])
+    sources.append(Path.home() / ".config" / "opencode" / "agents")
+agent_found_in_project = entry_found or any(
+    (source / (agent_id + ".md")).is_file() for source in sources)
 
 packet, transport = _locate_packet()
 if packet is not None:
@@ -1047,15 +1060,14 @@ class AdapterCase(DelegateCase):
         return proc
 
     def assert_derived_agents_published(self) -> None:
-        derived = self.root / ".opencode" / "agents"
-        self.assertTrue(
-            (derived / ".cdad-derived.json").is_file(),
-            msg="precondición (fixture): prepare no publicó el manifiesto "
-                "de derivados .cdad-derived.json")
-        self.assertTrue(
-            (derived / "cdad-test-writer.md").is_file(),
-            msg="precondición (fixture): prepare no publicó el agente "
-                "derivado cdad-test-writer.md (entry del paquete)")
+        from _020_001_support import load_config, load_record
+
+        entry = load_config(self.root).get("agents", {}).get("cdad-test-writer")
+        self.assertIsInstance(entry, dict, "PC-15: falta la entrada del agente")
+        self.assertEqual(set(entry), {"permissions"})
+        record = load_record(self.root)
+        self.assertEqual(record.get("schema"), 1)
+        self.assertIn("cdad-test-writer", record.get("entries", {}))
 
     # -- escenarios del binario falso --------------------------------------
 
@@ -1316,16 +1328,14 @@ class TestPd4FailClosedUnpublishedDerived(AdapterCase):
         agente; el binario falso NUNCA es invocado, no hubo transporte de
         bytes, no se declara identidad de sesión y no hay recibo; jamás un
         agente genérico no-Cdad."""
-        self.assert_derived_agents_published()
-        derived = self.root / ".opencode" / "agents" / "cdad-test-writer.md"
-        self.assertTrue(
-            derived.is_file(),
-            msg="precondición (fixture): el derivado cdad-test-writer.md no "
-                "está publicado antes de la manipulación")
-        derived.unlink()  # fixture: el derivado cdad-<rol> NO está publicado
+        (self.root / ".opencode" / "opencode.jsonc").write_text("{}\n")
+        empty = Path(self._tmp) / "empty-agent-source"
+        empty.mkdir()
+        from unittest.mock import patch
+        self.enterContext(patch.dict(os.environ, {AGENTS_ENV: str(empty)}))
         fake = self.fake_runtime("pd4-absent", variant="succeeded")
 
-        proc = self.run_opencode(fake)
+        proc = self.run_opencode(fake, user_home=self.empty_user_home())
         out = self.envelope(proc, "derivado ausente")
 
         # Fallo cerrado pre-despacho, nombrado en el vocabulario.

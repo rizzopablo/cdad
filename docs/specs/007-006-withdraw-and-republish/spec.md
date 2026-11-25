@@ -1,4 +1,4 @@
-<!-- materializado de cdad-architect <session> (excepción de arranque, sin recibo) -->
+<!-- materializado de cdad-architect ses_e8ae0b6bdffeE9lKjTd2y8drpv (excepción de arranque, sin recibo) -->
 # 007-006 — Withdraw de paquetes preparados y republicación independiente
 
 **Estado:** aprobada por el orquestador (HITL delegada; alcance aprobado por el dueño el 2026-10-25) tras review APTO CON AJUSTES; ajustes AJ1–AJ4 aplicados al final del documento.
@@ -215,3 +215,26 @@ para alojar una extensión posterior.
    (007-001) y el borde de efectos del despacho (007-002) **por referencia a este
    documento**; los bytes aprobados de esas specs cerradas permanecen intactos y sus
    pins de `specification` siguen nombrando sus bytes vigentes.
+
+
+## Enmienda 020-002 (2026-11-22) — la republicación se retira; el retiro queda
+
+Aprobada en `020-002-retire-derived-pins-and-migrate` (§3) y ejecutada en su U1:
+el verbo `republish-agents` se retira por completo (PC-1). El bloque
+`### Republicar` —su contrato CLI, la reutilización de `_build_derived_payloads`,
+la conservación del `model:` instalado y sus reglas de rechazo— **deja de regir**:
+el parser ya no admite el verbo, su rama de despacho y la función no existen y
+`--help` no lo lista. Invocarlo produce `invalid choice` con rc=2 y ningún efecto.
+
+También se retira el segundo punto de `### Orientación y versión`: no hay
+`resolution` que indique `republish-agents --project-root ROOT` para un DRIFT de
+pata `project`, porque el veredicto ya no tiene esa pata (PC-5/PC-6). La vista
+conserva `version.verdict` / `verified` / `cause`, y `divergent_legs` nombra sólo
+las patas supervivientes que la evidencia sostiene (agents, CLI, claude-code).
+
+`### Retirar`, `### Continuidad del retiro`, `## Rechazos` e `## Invariantes`
+siguen vigentes sin cambios: el cuerpo aprobado y los hashes históricos no se
+reescriben. `tests/test_007_006_withdraw_and_republish.py` conserva sus
+aserciones de retiro, continuidad, suspensión y replay; sus dos pruebas de
+desacuerdo se adaptaron a un desacuerdo real entre fuentes instaladas y CLI, que
+es el caso superviviente.

@@ -344,4 +344,30 @@ Contención del store (se mitiga, no se elimina aquí); deriva de esquema sin `s
 
 Erratas de letra aceptadas en la aprobación (`plan-review-004.md`, opcionales sin efecto en contrato): **O-6**, el recorrido de U6/PD-22 usa un paquete distinto por cada entrega (tres despachos con entrega más el de repetición de E4), nunca dos recepciones del mismo paquete; donde dice «dos paquetes», rige ese invariante. **O-7**, el caso `--exec-config` en `argv` sobre `migrate` del oráculo de PD-9 lo declara el RED de U1a. N-1 (base medida) sin efecto.
 
-Status: Approved by orquestador Claude (HITL delegada por <owner>, epic-006) on 2026-10-18; enmienda PD-19 y las decisiones de runtime, modelo y credencial approved by <owner> on 2026-10-18 (`execution.md`, «Decisiones del owner sobre los gates de 006-005»).
+Status: Approved by orquestador Claude (HITL delegada por Pablo, epic-006) on 2026-10-18; enmienda PD-19 y las decisiones de runtime, modelo y credencial approved by Pablo on 2026-10-18 (`execution.md`, «Decisiones del owner sobre los gates de 006-005»).
+
+## Amendment — 020-001 (2026-11-22)
+
+The temporary-permission promise (PC-6) and the installed-`write: ask` promise
+(PC-5) are asserted by the 020-001 parity tests over the config block instead of
+the retired project copies; the derived-project tests that asserted the copies
+are consolidated there. The generated-agent write-lever tests are unchanged.
+
+
+## Enmienda 020-002 (2026-11-22) — preservación, no supersesión
+
+La idea de retirar el `deny` de `.opencode/agents/**` queda **retirada** (la D8
+enmendada en `020-002-retire-derived-pins-and-migrate/decisions.md`), y con ella
+cualquier lectura de 020-002 como supersesión de estas barreras. **PD-24, O-4 e
+INV-16 siguen vigentes y sin tocar**: §2.9/V-14 conserva su medición —el runtime
+prefiere el agente project-local del mismo nombre sobre el global— y
+plan-review-002 §N1 conserva las dos regresiones que aparecen al retirarlas. El
+test de colisión de `test_006_005_u3b_derived_temporary_permission.py` y los
+`DENY_PROBES` de B-1 en `test_006_005_reviewfix.py` siguen verdes sin
+modificación, y la review de 020-002 confirma la regla explícita presente en los
+cinco agentes instalados.
+
+Nota histórica: las citas de arriba nombran ayudantes que 020-002 **eliminó**
+(`_build_derived_payloads`, `_rewrite_derived_agent`, `_derived_source_dir`). La
+conducta que midieron sigue siendo cierta; los símbolos ya no existen. Léanse
+como evidencia de su fecha, no como mapa del código de hoy.

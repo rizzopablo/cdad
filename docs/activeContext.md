@@ -4,9 +4,73 @@ Estado actual del proyecto. Cada feature cerrada agrega una entry. Las entries m
 
 ---
 
+## 2026-11-22 — Epic: `epic-020-project-agents-from-system` (closed)
+
+**Closed** — two features, both delivered under Pablo's delegated HITL: `020-001-project-permissions-in-config` and `020-002-retire-derived-pins-and-migrate`. The defect the owner reported — every project materialized the CDAD agents and recorded a **version** there, plus a **model** when someone edited them, although nobody had asked to pin either — is gone: a project declares only its permission rules in `.opencode/opencode.jsonc`, and the body, description, mode and model of each role come from the installed agent the runtime loads. The version check now answers about the agents actually loaded (three legs: agents, CLI, Claude Code; `COHERENT` 0, `DRIFT` 1, `UNKNOWN` 3) instead of about a project record, and it offers no repair because it knows none. `republish-agents` no longer exists, and the `.opencode/agents/**` edit deny is **preserved** as a role barrier — the D8 amendment withdrew its retirement because the runtime prefers a same-named project-local agent (006-005 V-14).
+
+**Evidence.** `docs/epics/epic-020-project-agents-from-system/closure.md` carries the criteria by criterion; the per-feature detail is in the two entries below. Complete suite for the epic over 255 files in two halves: **A 932 passed + 4 skipped, B 1279 passed + 1 skipped, 0 failed**; live inventory `cdad-suite.py validate` rc=0; `layout` and `validate-policy` rc=0. This checkout is migrated by its own `prepare`: `.opencode/` holds only `opencode.jsonc`, no pins.
+
+**Declared limits.**
+- **The installation was not deployed.** `~/.agents/skills/` is a separate copy that still carries the retired verb and re-publishes derived agents on `prepare`, so projects driven by it behave as before this epic, and `make validate` keeps its pre-existing F011 failure. Deploying is the owner's decision.
+- **F8:** one guard's manual-comparison scan narrowed to the command window; promotion trigger recorded.
+- **Not migrated, by design:** external projects, and projects on the legacy `.cdad/` layout.
+- **Tooling gap found at this closure:** with the last feature closed there is no active feature, `prepare --new-execution` refuses to bootstrap, and the epic-closure drafts had to be produced inline by the orchestrator instead of by a scribe packet.
+
+**Next.** No active epic. What remains is owner acts, not cycle work: deployment and publication.
+
+## 2026-11-22 — Feature: 020-002-retire-derived-pins-and-migrate
+
+**Closed** — epic 020 (`epic-020-project-agents-from-system`), second and last feature, under Pablo's delegated HITL for the epic. The pin chain and the republication verb are gone, the version check answers about what the runtime actually loads, and this checkout is migrated by its own `prepare`. Approved contract: `docs/specs/020-002-retire-derived-pins-and-migrate/spec.md`, sha256 `73440893…384dee68`; decisions `decisions.md` D1–D11 including the **D8 amendment** (the `.opencode/agents/**` deny stays) and **D11** (the documentary reference does not govern this code engagement); closure evidence in `closure.md`.
+
+**Product.** `cdad_packet.py republish-agents` no longer exists: the parser answers `invalid choice` with **rc=2**, `--help` does not list it, and no alias, shim or deprecated stub replaced it. `prepare` publishes `agents.<id>.permissions` and the hash-only operational render record and never agent copies (020-001 PC-2, unchanged). The version check lost its `project` leg, the `NO-PROJECT-AGENTS` verdict and `rc=4`, and lost `--install-root` (a standard usage error, rc=2, no alias). It now compares the **effective installed view** — `CDAD_OPENCODE_AGENTS_DIR` alone when non-empty (tilde expanded), otherwise the absolute `$XDG_CONFIG_HOME/opencode/agents` followed by `$HOME/.config/opencode/agents`, deduplicated by `realpath` with XDG winning a repeated id; the adopted root is never an OpenCode fallback; only a root that supplies at least one winning `cdad-*.md` id contributes its marker — against three legs: `agents`, `CLI` (the running script's own installation root, so an unmarked checkout is UNKNOWN and borrows nothing) and `claude-code` (activation registry first, then a detectable global install; undetected Claude Code does not participate). Three verdicts with three codes: `COHERENT` 0, `DRIFT` 1, `UNKNOWN` 3 (usage 2). Absence and a same-id byte conflict are different causes and both are named: a missing/empty/unreadable contributing marker is UNKNOWN even when a conflict exists, and the conflict lines stay printed; a repeated id with different bytes is DRIFT naming the id and both roots even when the markers agree. `status` keeps `version.verdict`, `verified` and `cause`, its `divergent_legs` carries only evidence-backed surviving legs (an internal `agents` conflict is named even when its markers match CLI), it never infers a culprit by majority without CLI evidence, and it offers **no repair**. Nothing in the version check or `status` writes. The `(edit, .opencode/agents/**, deny)` rule is **preserved** for test-writer, test-writer-odoo, implementer, implementer-odoo and orchestrator: the D8 amendment withdrew its retirement because the runtime prefers a same-named project-local agent over the installed one (006-005 V-14), so the rule is a role barrier over a runtime-loaded directory, not a projection of product ownership; 006-005 PD-24/O-4/INV-16 stay valid and the parity delta stays exactly 020-001 PC-7's exception with the frozen baseline byte-identical. This checkout is demonstrably migrated by its own `prepare`: `.opencode/` now holds only `opencode.jsonc` with eleven permission blocks and no `model`, version or `source_dir` (`3306d458…`), `.opencode/agents/` and its `.cdad-derived.json` are gone (eleven of eleven copies were intact, none hand-edited), and the render record `3888d8c3…` is hash-only.
+
+**Relevant decisions.**
+- *The check compares the same view the renderer uses, instead of a project record.* Reason (D1): a project-side pin was the defect; a second definition of "which agents" would reopen the precedence question 020-001 closed. Trade-off: `CDAD_OPENCODE_AGENTS_DIR` is a trusted declaration, not a runtime observation, so the check attests marker coherence within that declaration and cannot attest what an already-open session loaded.
+- *Remove the interfaces instead of keeping compatibility stubs (D3, D4).* `republish-agents` and `--install-root` are deleted from the parser, with no alias and no shim, because a stub that still exists is an interface someone will call. Trade-off: old callers break deliberately; a caller that wants another installation declares `CDAD_OPENCODE_AGENTS_DIR` or runs the check from that tree.
+- *Keep the migration readers, retire only the pin machinery (D7).* The manifest is the only proof of ownership that lets an existing project retire intact copies and refuse a hand-edited one, so `_opencode_retirement` and its reading stay while `_derived_source_dir`, the version/source-dir computation, the origin-contradiction warning, the reconstruction/serialization, `_project_models` and `_build_derived_payloads` go. Trade-off: names containing "derived" survive selectively; a substring deletion would have removed the safety with the pin.
+- *Keep the directory deny and change only its justification (D8 amendment).* Removing it opens a cross-session self-escalation: a role whose edit map is `* allow` could author `.opencode/agents/cdad-<role>.md` and shadow its own installed agent in later sessions. Trade-off: the rule remains even where the product no longer owns a copy, which reads as inconsistent unless the reason is stated — hence this entry and the 006-005 preservation note.
+- *The check names evidence, never a remedy.* `status` reports the verdict, `verified`, the cause and the divergent legs, and offers no repair because it knows none; the "what resolves it" promise of 005-011 (c) is superseded for OpenCode (ADR-027 amendment). Reason: the repair it used to promise — republication, or a project-leg refresh — no longer exists (PC-6).
+- *Migrating this checkout is an explicit operation, not a side effect (D10).* PC-13 is established by the real `prepare` that published the review packet, with before/after observation, and the idempotency observation is the next ordinary prepare with unchanged render inputs. Trade-off: the development CLI reports `UNKNOWN` on an unmarked tree — honest, and PC-13 says it does not invalidate the migration.
+
+**Evidencia (Evidence).** Evidence reviewed at call time: `review-001.md` (U1+U2, `claude-opus-5-5`, both accepted), `review-002.md` (U4a/U4b/U5, separate session and model), `review-002-adjudication.md` (how each finding was disposed), `u5-migration-record.md` (the migration and the idempotency evidence), `u4b-supersession-record.md` (where each supersession note landed; thirteen documents, additions-only, `git diff --numstat` shows zero deletions in all thirteen), `fix-guides-report.md` (F5/F6 closed as `02cc180`). Contract tests: `tests/test_020_002_retirement.py` (`test_republish_interface_is_rejected_without_writes`, `test_rendered_agents_keep_explicit_local_agent_edit_deny` — asserted on the rendered surface for all five installed agents) and `tests/test_020_002_version_check.py` (seven nodeids, one per observable promise: effective view, empty/unmarked view UNKNOWN with named sources, same-id conflict with all ids and both roots, installation boundaries, retired interfaces cannot fabricate coherence, status without an invented culprit, CC registry precedence with a real activation). PC-1's removal was deletion-only in one file (483 lines, 0 insertions, `d0afa5fd`) and review-001 verified symbol by symbol that the removed helpers have zero remaining references while the migration readers keep their callers. PC-13: before — eleven copies, 11/11 intact against their `derived_sha256`, manifest `d4147b4e…`, `source_version 06e8d770…`, no config; the migration was the ordinary `prepare` for the review packet (rc=0); after — `.opencode/agents/` gone, config `3306d458…`, record `3888d8c3…`; idempotency — the next plain `prepare` left both artifacts with identical sha256 **and** identical `mtime_ns` (`1795369976401414670`), with `path_policy` (`a0f552b9…`) and `temporary_roots` (`4f53cda1…`, value `[]`) digests recomputed from the accepted execution policy snapshot and equal field by field. The first idempotency claim used `prepare --record-dispatch`, which never reaches the renderer; review-002's F1 falsified it, and the record keeps the error visible as withdrawn rather than rephrasing it. Rounds: audit one-pass with the post-audit adjudicated at its ceiling, results family round 2 of 3, one bounded review-fix dispatch per family — every correction recorded in its adjudication file. Live inventory `python3 scripts/cdad-suite.py validate` rc=0 with `tests/test_020_002_version_check.py` entered. **Full suite: 932 passed, 4 skipped (half A) and 1279 passed, 1 skipped (half B), 0 failed, over 255 files — recorded in `closure.md`.**
+
+**Technical debt detected.**
+- Spec §6 `deferred-hardening`, carried with its dispositions: detecting historical layout/version changes (or already-loaded session text) is not observable from the remaining metadata — promote only under a separately approved observation requirement; re-proving runtime matching/live denied reads, other runtime versions, alternate config filenames and attesting a declared source against the live runtime stay inherited 020-001 limits, promoted on a relevant runtime/ownership contract change; sweeping external projects or converting legacy `.cdad/` layouts is separate authorized work (this feature keeps the named refusal and the migration guide); redesigning atomicity, Claude Code activation or installer identity is out of scope until an unmet promise is demonstrated. No deferral postpones PC-1–13.
+- **F8 (accepted, disposed as deferred-hardening):** the B2 guard's manual-comparison scan now covers ±15 lines around the `cdad-version-check.py` command instead of the whole file, so a hand-comparison instruction elsewhere in `project-start.md` would no longer fail it. Deliberate re-anchoring on the command; residue and promotion trigger recorded (if that guide gains a version-comparison passage elsewhere, the scan widens back in the same dispatch); owed by the test-writer at the trigger.
+- **Honest limit, not a debt to fix inside the feature:** the installed tree at `~/.agents/skills/` was **not** updated. It is a separate copy that still carries the retired verb and re-publishes derived agents on `prepare`, so any project driven by it still behaves as before 020-001/020-002. Every packet of this feature before U5 was rendered by it — self-consistent, so no role acted on a false instruction — and the copies it published are exactly what U5's migration retired. From U5 on, this checkout uses its own `skills/cdad-cycle/scripts/cdad_packet.py`. Deploying is the owner's decision and was not performed.
+- **Withdrawn general claim, kept as history:** "removing the agents-directory rule changes no test-writer verdict" — withdrawn by the D8 amendment; the rule is preserved, including its precedence over an overlapping temporary-root allow.
+- **Pre-existing, not a regression:** `make validate` F011 (`install.sh --check` reports drift between this checkout and the HOME installation) fails identically before and after this feature; its cause is the undeployed changes. It is not claimed as evidence anywhere.
+- **Accepted limits inherited and still true:** marker coherence is not proof of every installed byte nor of what an open session loaded; the explicit source variable is trusted; parser removals deliberately break old callers; the local modified-copy refusal can block a migration until legitimately disposed of; foreign-file preservation held only vacuously in this checkout (nothing foreign and no Claude Code artifact existed under `.opencode/`).
+
+**Next feature in queue.** None — 020-002 is epic 020's last feature. Remaining work is owner/orchestrator, not cycle: the epic closure, and the deployment decision above.
+
+## 2026-11-22 — Feature: 020-001-project-permissions-in-config
+
+**Closed** — epic 020 (`epic-020-project-agents-from-system`), first unit, under Pablo's delegated HITL for the epic. The project stops carrying agent copies: OpenCode agents come from the installation and the project declares only permission rules. Approved contract: `docs/specs/020-001-project-permissions-in-config/spec.md`, sha256 `754da5eb…b62dd`, with D1–D17 (D6/D6-a, D11, D12, D15, D16 amended on 2026-11-21; owner's D17) and the review-001 amendment to D10/PC-15; plan sha256 `ca3d0c32…524ce6`.
+
+**Product.** `prepare` publishes `agents.<id>.permissions` in `.opencode/opencode.jsonc` plus the operational render record `<operational_dir>/opencode-agents.json` (schema 1, sha256 of the canonical JSON per id, no version, commit or model), and retires the product-owned `.opencode/agents/cdad-*.md` copies and `.opencode/agents/.cdad-derived.json` inside the same transaction, with rollback before the state rename and the manifest removed last. Activation keeps writing `$schema` and `skills` through the same renderer, and its registry becomes the managed-keys projection (`$schema`, `skills`) marked `"projection": "managed-keys-v1"`, so activation→prepare and prepare→activation both succeed with no "destino en conflicto"; a pre-change whole-file record is accepted once and rewritten. The installed-agent source is `CDAD_OPENCODE_AGENTS_DIR` when declared, otherwise the runtime's global view — the union of `$XDG_CONFIG_HOME/opencode/agents` and `$HOME/.config/opencode/agents`, deduplicated by `realpath`, XDG winning for a repeated id (measured on opencode v2.3.0); the registered adopted root supplies only `skills`. F1–F7 refuse without writing, naming the cause. The block is built as a resource reset for the actions the installed agent declares, then the runtime's frozen leading rules (except `* * allow`), then the derived maps unchanged, then a `deny` on editing `.opencode/opencode.jsonc`. `republish-agents` shared the plan and renderer at that time (**superseded by 020-002**: the verb is retired from the parser with rc=2) and `prepare` is the only writer of the `agents` block, publishing permissions and the hash-only render record and never agent copies (020-001 PC-2, kept). The delegation adapter now requires the packet agent's installed body. Claude Code is untouched (D17): it keeps its `.claude/agents` copies, its guard and its adopted-root route.
+
+**Relevant decisions.**
+- *The project keeps project data, not agent identity.* Role bodies, description, mode and model come from the installation; the project holds the policy and its translation into rules. Reason: the owner reported unrequested version/model pins that kept projects on old agent sets and were only discoverable by measuring. Trade-off: a project can no longer fix a version — it either installs the agent it wants or declares the directory; there is no pin mechanism for OpenCode.
+- *The source is the runtime's installed view, never the adopted root.* Reason: the adopted root is not an agents source for OpenCode (ADR-017 as amended), and the probe showed the runtime also reads `$XDG_CONFIG_HOME/opencode/agents`, with XDG winning for a repeated id. Trade-off: the renderer validates a set it cannot see the runtime load, so the declaration is trusted and explicitly bounded, and F6 can only refuse the one destination the product knows to be wrong.
+- *One renderer, one writer of `agents`.* `prepare` is the single writer; activation passes only `$schema`/`skills`. `republish-agents` reused the same plan until **020-002** retired the verb (the parser rejects it with rc=2 and `--help` does not list it), so the single writer is now the only writer, with no alias, stub or replacement interface. Reason: two definitions of the same block recreate the precedence question the feature closes. Trade-off: activation (checkout) and prepare (installation) may import different module versions, deliberately without an identity check.
+- *Reset only what the installed agent declares, then re-emit the leading rules; never a catch-all.* Reason: the original `read * allow` reset shadowed the runtime's `read *.env ask` rules and widened access to secrets. Trade-off: the constant is tied to a frozen runtime version, so a runtime change requires re-verifying the fixture and the constant together.
+- *Retirement and dispatch are two halves of the same promise.* Copies go inside `prepare`'s transaction, and the adapter refuses any agent without an installed body even when an owned entry remains. Reason (review F-1): with no installed source `prepare` warns rc=0 and leaves the entries, and an entry without a body makes the runtime build an allow-all primary agent while the identity check would still pass by name. Trade-off: stale entries can survive when the source disappears (recorded as debt, 020-002 owns removing the created files), but they are no longer dispatchable.
+
+**Evidencia (Evidence).** Full suite on 2026-11-22, run as two sequential halves over the complete collection (254 files, 2222 tests): **A 929 passed, 4 skipped; B 1288 passed, 1 skipped; 0 failed** (the five skips are the declared environment-gated integration omissions). Single-process runs of the same suite showed one and two failures in concurrency/kill tests; each passes in isolation (`test_003_002_t1_reviewfix::test_r2a_kill_before_publish_retry_completes` 12/12; `test_006_001_t3_concurrency.py` 3/3) and is recorded as a suite-load limit, not a product failure — the two-half run is the complete evidence. Live inventory `python3 scripts/cdad-suite.py validate` rc=0, with the eight new 020-001 modules and two helpers added, the four retired files dropped, and `tests/install_backup_oracle.py` moved to its recoverable contract (009-001 §9). Focal evidence: PC-1/PC-2 and the "entry is exactly permissions" renderer test; the parity test asserting the exact difference set equals the PC-7 paths over 11 roles × six actions with leading rules on both sides, with PC-5/PC-6 shown sensitive by narrow mutations before the originals were retired; F1–F7 tests asserting the named cause and unchanged bytes/mtime; F2 with no render record naming the real cause; the activation cross-order test; republish sharing the plan; delegation accepting "entry + installed" and refusing "entry without installed". Independent review (`review-001`): F-1 blocking (fixed in a review-fix round with a test first), F-2 waived by the delegated owner with the reviewer's structural `debug agents` capture (installed body/mode/model identical and the block last for the five entry roles) plus a declared limit for the live denied read, F-3 accepted as debt closed in substance by F-1, F-4 tightened in the 007-006 guard, F-5/F-6 aligned in the spec text, F-7 accepted as disclosed. Rounds: audit 1/2, results family with two test rounds and one product fix; no unmet-promise adjudication was needed.
+
+**Technical debt detected.**
+- Spec `deferred-hardening`, carried with its dispositions: re-deriving the leading rules from the live runtime at render time (the constant is tied to v2.3.0 — an epic risk); refusing an installed catch-all for `edit` (every derived edit map starts with `*`, and the installed architect carries `edit * deny`); comparing the renderer module between checkout and installation (D17 forbids a pin); verifying the declared agents directory against the runtime; `.opencode/opencode.json` or a root-level `opencode.json` that also declares agents (a pre-existing gap, not introduced here); runtimes other than OpenCode v2.3.0.
+- **Accepted limits:** a project with a non-empty `stack` needs the suffixed variant installed (`cdad-<role>-<stack>`), otherwise F1 refuses and the operator must install it or declare `CDAD_OPENCODE_AGENTS_DIR`; the render record is operational, so a clone without it keeps the owned entries and refuses (F2) until they are removed or the record restored; ~~the version check's `project` leg reports `NO-PROJECT-AGENTS` and the product keeps dead text about republishing derived agents~~ — closed by **020-002**: that leg, its verdict and `rc=4` no longer exist, the check compares three legs on the effective installed view, and `status` reports `verdict`/`verified`/`cause` with no repair offered; the evaluator's `*`/`**` matching against the runtime was not proven by a live denied read (structural capture plus the frozen leading rules are the declared substitute, waiver recorded); F6 compares the resolved declaration path (`realpath`), not the runtime's view, so an alternate spelling that resolves elsewhere is not detected.
+- **F-3 (accepted debt):** stale owned entries may remain when the installed source disappears; the adapter no longer dispatches on them, and 020-002 owns removing the created files.
+- The feature's `closure.md` records no publication or deployment; nothing of the kind is claimed here.
+- `020-001` is an id repeated in this repository: `020-001-versioned-layout-local-execution` (2026-11-19) is a different, earlier feature. Disambiguate by slug, not by number.
+
+**Next feature in queue.** None: `020-002-retire-derived-pins-and-migrate` was epic 020's second and last feature and is closed (see the entry above). What remains are owner/orchestrator acts, not cycle work: the **epic closure**, and deploying the new CLI to `~/.agents/skills/` (still an undeployed, stale copy that re-publishes derived agents on `prepare` — see the 020-002 entry's limit). Claude Code was not modified by either feature (D17).
+
 ## 2026-11-20 — Feature: native-record-without-external-config
 
-**Closed** — standalone maintenance fix (no epic; not part of `epic-019-discovery-dialogue`, which stays closed). Recording a native delegation no longer requires the runtime configuration used to launch an external worker. Approved contract: `docs/specs/native-record-without-external-config-2026-11-20/spec.md` (sha256 `cb0ded8a…b97109c`), approved by <owner> on 2026-11-20; review accepted with no blockers.
+**Closed** — standalone maintenance fix (no epic; not part of `epic-019-discovery-dialogue`, which stays closed). Recording a native delegation no longer requires the runtime configuration used to launch an external worker. Approved contract: `docs/specs/native-record-without-external-config-2026-11-20/spec.md` (sha256 `cb0ded8a…b97109c`), approved by Pablo on 2026-11-20; review accepted with no blockers.
 
 **Product.** `cdad_dispatch.py record` now reads its runtime section optionally: an absent `runtimes.json`, an absent `runtimes` map or an absent section is the empty configuration `{}`, which is still handed to the module's single bounded observation when there is a motive. Unreadable/invalid JSON, a present non-object section, forbidden keys, and a missing or invalid runtime module still fail nonzero with nothing written; `dispatch`, `capabilities`, migration, retired-option rejection and the installer are unchanged and stay fail-closed. Motivated observation (declared session, declared parent, or no native payload; `--since` alone does not motivate) calls the runtime module exactly once with the available section, even `{}`, and no longer gates on `sessions_db` or another module-specific key — availability belongs to the module. Unverified identity is recorded as `completed + staged` with null session/model and an explicit provenance note; an observed contradictory evaluable identity still returns `blocked + none + null` naming the key, with no attempt and no staging; omitted native text never creates a delivery. Targeted clarification in `cli-delegation.md`; no new receipt, approval path, launch or inferred store location.
 
@@ -30,7 +94,7 @@ Estado actual del proyecto. Cada feature cerrada agrega una entry. Las entries m
 
 ## 2026-11-19 — Feature: 020-001-versioned-layout-local-execution
 
-**Cerrada.** Separa el estado metodológico versionado del registro de ejecución local: un clon reconoce el proyecto sin registros operacionales. Contrato `spec.md` y `plan.md` aprobados por <owner> el 2026-11-19.
+**Cerrada.** Separa el estado metodológico versionado del registro de ejecución local: un clon reconoce el proyecto sin registros operacionales. Contrato `spec.md` y `plan.md` aprobados por Pablo el 2026-11-19.
 
 **Producto.** Declaración en ruta fija `cdad/project-layout.json` (esquema 2: `schema_version`, `methodology_dir`, `operational_dir`; campos cerrados). Directorio operacional por defecto `.cdad-execution/`; proyecto nuevo con metodología `cdad/`, existentes conservan `docs/` o su ubicación registrada. Un único accesorio `cdad_layout.operational_dir()` alimenta paquete, resultado, continuidad, guard, dispatch, delegación, versión, activación, contract-links, path guard, canario y gate de CI. `.gitignore` incorpora la entrada anclada `/.cdad-execution/`.
 
@@ -62,7 +126,7 @@ Estado actual del proyecto. Cada feature cerrada agrega una entry. Las entries m
 
 **Decisiones relevantes.** *Conversación, acuerdo y aprobación son hechos distintos*: el orquestador conduce el diálogo funcional, el arquitecto investiga y redacta, la revisión es independiente y la aprobación no se delega por conveniencia; el precio es un salto más cuando la duda es técnica. *El método de verificación lo decide la promesa, no la costumbre*: lo observable se verifica ejecutablemente, la fidelidad textual por revisión contextual independiente, y lo mixto conserva ambas familias sin sustituirse; el precio es un campo más por promesa y una casa normativa por regla. *La admisión valida el mensaje recibido, no los archivos publicados*: Ruta A compara bytes completos y Ruta C compara identificación + documentos; el precio declarado es que la captura nativa no se verifica y la paráfrasis arbitraria no se detecta. *El layout se resuelve por proyecto y por raíz del repositorio*: redirigir declaraciones desde la raíz del coordinador rompía portabilidad y evidencia de inicialización; el precio es que un fresh-role journey sobre la copia desplegada quedó como observación acotada. *Un techo de rondas distingue un bloqueador real del perfeccionismo* (formulación del dueño): al techo el orquestador deja de corregir y **dispone** cada hallazgo con origen, promesa afectada, evidencia, consecuencia y autoridad; "presupuesto agotado" no es evidencia para descartar un bloqueador. *Dueño canónico único por objeto, consumers con puntero y acción de frontera*: un puntero no basta cuando los inputs reales del receptor no hacen recuperable la acción.
 
-**Verificación y límites.** Gate del epic: **exit 0 — 2201 passed, 5 skipped, 0 failed en 5215.49 s** sobre `56e667ee`, raíz del repositorio, sin trabajo concurrente (`.cdad/orchestration/epic-019/final-suite-epic-6/`). Es la **única corrida completa verde** del cierre; las cuatro anteriores se conservan con su diagnóstico y **no se presentan como regresiones del producto**: `final-suite-epic-2` (8 fallos por base temporal dentro de `<home>` y directorio de trabajo fuera del root), `final-suite-epic-3` (1 fallo por la ventana sensible a carga de PD-11), `final-suite-epic-4` y `-5` (el selector ambiguo de `find_deployed()`, corregido por 019-007). **No existe una suite E2E cross-feature separada**: la superficie compartida es el paquete/intake y la ejercitan la suite completa (tests de intake y de paquete de 019-004) y la trayectoria registrada de 019-005. Un verde de suite no prueba la ausencia universal de regresiones, y la suite no ejercita conducta de agentes reales.
+**Verificación y límites.** Gate del epic: **exit 0 — 2201 passed, 5 skipped, 0 failed en 5215.49 s** sobre `56e667ee`, raíz del repositorio, sin trabajo concurrente (`.cdad/orchestration/epic-019/final-suite-epic-6/`). Es la **única corrida completa verde** del cierre; las cuatro anteriores se conservan con su diagnóstico y **no se presentan como regresiones del producto**: `final-suite-epic-2` (8 fallos por base temporal dentro de `/home/<user>` y directorio de trabajo fuera del root), `final-suite-epic-3` (1 fallo por la ventana sensible a carga de PD-11), `final-suite-epic-4` y `-5` (el selector ambiguo de `find_deployed()`, corregido por 019-007). **No existe una suite E2E cross-feature separada**: la superficie compartida es el paquete/intake y la ejercitan la suite completa (tests de intake y de paquete de 019-004) y la trayectoria registrada de 019-005. Un verde de suite no prueba la ausencia universal de regresiones, y la suite no ejercita conducta de agentes reales.
 
 **Deuda detectada.** **(1)** **No se admitió ninguna unidad de acumulación**: los hallazgos de la ronda 5 de 019-005 fueron **suplidos** por adjudicación 002 (evidencia `receiver-completed-trace.json`, `identical-retry-clean.log`, `descriptor-review-005.json`), no aceptados como residuo, y 019-007 cerró sin hallazgos; **no se abre ni se promete** unidad de acumulación. **(2)** Enforcement automático de las rondas y parseo de notas en texto libre: diferidos por diseño instruccional. **(3)** Resolución de ítems acumulados opcionales: fuera del compromiso de la unidad. **(4)** La ventana temporal de PD-11 en `test_006_001_t2_wait_recovery.py` sigue siendo **sensible a la carga** y exige una decisión de diseño, no un retoque (`docs/suite-maintenance.md` §"Inestabilidades conocidas"). **(5)** Captura nativa no verificada y paráfrasis arbitraria no detectable: límites declarados, no huecos silenciosos. **(6)** `deferred-hardening` de las seis specs, conservados con su disposición en cada `closure.md` y en el cierre del epic; ninguno aplaza postcondición comprometida. **(7)** **Publicación no realizada**: acto reservado al dueño.
 
@@ -96,7 +160,7 @@ Decisiones relevantes:
 - Decisiones refinadas sin cambiar promesa: root placement no soportado; stores de continuidad/guard operativos (no evidencia de inicialización); candidato = cualquier JSON con `packet_id` o `execution_id` en cualquier forma de entrega.
 
 Deuda técnica detectada:
-- Desplegado localmente el 2026-11-17 con autorización del dueño (backup `<workspace>/archive/cdad-deploy-019-004-20261117-094730`; `install.sh` 11 agentes, verificación PASS; `--check` PASS, 379 grupos; 22 registros de modelo sin cambios; CLI instalado responde `layout` e `intake --help`). El despliegue es independiente del cierre, que se apoya en la evidencia de HOME aislado.
+- Desplegado localmente el 2026-11-17 con autorización del dueño (backup `/home/<user>/clawd/archive/cdad-deploy-019-004-20261117-094730`; `install.sh` 11 agentes, verificación PASS; `--check` PASS, 379 grupos; 22 registros de modelo sin cambios; CLI instalado responde `layout` e `intake --help`). El despliegue es independiente del cierre, que se apoya en la evidencia de HOME aislado.
 - Journey fresh-role post-reubicación no demostrado (depende de observación acotada a solicitud del dueño); el procedimiento se verificó mecánicamente contra el manifiesto para los tres prefijos de runtime.
 - Procedencia histórica Route C ausente: no se recuperó representación recibida legítima; la gramática se ejercita con wrappers sintéticos.
 - Captura nativa no verificada: el comando valida la representación suministrada y no prueba su origen; las instrucciones exigen el procedimiento manual y prohíben afirmar validación automatizada sin captura.
@@ -132,7 +196,7 @@ Deuda técnica detectada:
 - Límites de la verificación: una traza acotada no prueba cumplimiento universal de agentes; el escenario es declarado, no comportamiento del producto; no ejercita el CLI; no reemplaza la revisión contextual independiente. El receptor sobre el trace completo no pudo determinar el contenido de autorización más allá de 4/4 (consecuencia esperada del límite de scope).
 - Suite completa de la feature no realizada (recomendada al cerrar feature); la del epic es obligatoria por defecto y está en curso.
 - Cierre formal de 019-005 no registrado todavía (`closure.md` y transición correspondiente se materializan después de la suite de cierre del epic).
-- Desplegado localmente el 2026-11-17 con autorización del dueño (backup `<workspace>/archive/cdad-deploy-019-005-20261117-120956`; dry run sin conflictos; `install.sh` 11 agentes, verificación PASS; `--check` PASS, 410 grupos; 22 registros de modelo sin cambios; árbol instalado contiene `bounded-review-cycles.md` y la sección de despacho autocontenido en `handoff-prompts.md`). Publicación no realizada.
+- Desplegado localmente el 2026-11-17 con autorización del dueño (backup `/home/<user>/clawd/archive/cdad-deploy-019-005-20261117-120956`; dry run sin conflictos; `install.sh` 11 agentes, verificación PASS; `--check` PASS, 410 grupos; 22 registros de modelo sin cambios; árbol instalado contiene `bounded-review-cycles.md` y la sección de despacho autocontenido en `handoff-prompts.md`). Publicación no realizada.
 
 Próxima feature en cola: ninguna nueva — 019-005 es la última feature del plan del epic 019 (5/5). Lo que sigue es el cierre formal del epic 019 con suite completa por el gate atribuible (019-002 aún pendiente de cierre formal y de la suite completa de `tests/`, cuatro regresiones preexistentes de README). El epic permanece abierto hasta que su cierre se registre; una corrida completa de la suite (cierre del epic) está en curso.
 
@@ -308,14 +372,14 @@ Publicar y desplegar siguen fuera del mandato delegado.
 
 ## 2026-11-15 — Epic 019 opened: discovery dialogue
 
-Opened `epic-019-discovery-dialogue` at <owner>'s request. Target: the normal CDAD
+Opened `epic-019-discovery-dialogue` at Pablo's request. Target: the normal CDAD
 cycle, with the orchestrator conducting functional dialogue, targeted architect
 research and drafting, and preserved independent review and owner approval.
 The draft plan proposes two units: an operating design, then coherent instruction
 activation with observed agent acceptance. Comprehensible, effective agent
 instructions are a central acceptance concern, not a wording-only cleanup.
 
-Update 2026-11-15: **plan approved by <owner>**, explicitly covering both the normal
+Update 2026-11-15: **plan approved by Pablo**, explicitly covering both the normal
 and lightweight workflows. No feature opened, no approval
 delegation inherited, no product instructions changed, no publication or deployment.
 See `docs/epics/epic-019-discovery-dialogue/plan.md` for scope and open decisions.
@@ -1344,7 +1408,7 @@ pero mientras no se publique todo despacho real sigue necesitando la toolchain d
 unidad con su evidencia de suite completa; la aprobación del cierre y del Memory
 Bank es del dueño y publicar es una decisión separada. Contrato:
 `docs/specs/010-004-packet-dispatch-ergonomics/spec.md`, pin
-`fc6b2ccc…5d64`, aprobado por <owner> el 2026-10-30.
+`fc6b2ccc…5d64`, aprobado por Pablo el 2026-10-30.
 
 **Qué se cerró.** El encargo dejó de depender de retranscribir su cuerpo y el rol
 dejó de inferir su contexto de ejecución: `render --route C` emite solo una
@@ -1464,7 +1528,7 @@ despacho real sigue necesitando la toolchain del repo (R1).
 
 ## 2026-10-29 — Feature: 010-000-continuity-relative-root (epic 010)
 
-**Cierre local aprobado por <owner>:** «cierra 000 y continúa con los siguientes».
+**Cierre local aprobado por Pablo:** «cierra 000 y continúa con los siguientes».
 Con `.`, con una raíz relativa o por symlink al mismo proyecto, la continuidad y
 los paquetes rechazaban trabajo válido: el candidato resuelto se comparaba con
 la raíz sin resolver. La corrección canonicaliza la raíz en los bordes; conserva
@@ -3196,7 +3260,7 @@ y el generador quedan **sin perfiles y sin mapa de modelos**; la delegación ext
 archivo de configuración**; el instalador **retira sus propios obsoletos**; y la credencial del servidor se carga
 de un archivo con permisos verificados. **Contrato:** `spec.md` sha256 `c25ebf0e…` (PD-1..PD-8, INV-1..INV-7,
 D1..D8; **§8 A-1..A-4** del orquestador y **§9 A-5** del dueño) y `plan.md` con **A-6**; aprobados el **2026-10-18**
-por el orquestador Claude bajo la **HITL delegada del epic** (A-5 lo aprobó **<owner>**). **El epic NO se cierra.**
+por el orquestador Claude bajo la **HITL delegada del epic** (A-5 lo aprobó **Pablo**). **El epic NO se cierra.**
 
 **Problema medido (no presupuestado).** Dos hechos: (i) el despliegue de 006-002 dejó en HOME las dos referencias
 retiradas como `pending_removal` — el instalador **no borra** lo que dejó de desplegar y un orquestador puede seguir
@@ -3239,7 +3303,7 @@ Con eso, el mapa de perfiles de `scripts/cdad-models.sh` y la línea `model:` de
   005-010 reformulada por D3/U4.
 
 **A-5 (decisión del dueño, en mitad de camino): se retira la verificación de familia.** Mientras corría el GREEN de
-U5, <owner> retiró el requisito: para la delegación **externa** el modelo se configura en `delegation.json`; para la
+U5, Pablo retiró el requisito: para la delegación **externa** el modelo se configura en `delegation.json`; para la
 **interna**, en la config de cada agente según lo que el runtime permita; y **no** se exige al orquestador despachar
 controlando familia ni modelo. Se retiran PD-4a..e, D4, §2.4, el script `cdad_model_family.py` (**no se construyó**) y
 **INV-5 se reemplaza**; se conservan la observación I8 (`model_configured`/`model_reported`, que solo registra) y los
@@ -5058,7 +5122,7 @@ corrige** el encargo). 4 tareas (T1–T4) + T-CORR; suite completa **629 passed*
   exigen los negativos de `validate-state`.
 - **Una entrada histórica no conforme no habilita nada (PD-6/INV-6).** Contexto: el
   `stage_history[161]` real (creado para el primer `prepare` como
-  `specification`/`approved_by: <owner>`) se **rectificó** a `discovery-authorization` /
+  `specification`/`approved_by: Pablo`) se **rectificó** a `discovery-authorization` /
   `authorized_by` con `rectified_at`. Razón: una entrada de otro vocabulario o sin pin no
   debe habilitar autoridad; el test PD-6 reproduce ese caso exacto. Trade-off: el
   vocabulario histórico de `epic_history` de epics viejos no se unifica (fuera de alcance).
@@ -5895,7 +5959,7 @@ Cerrada el 2026-10-03. La segunda mirada (Codex) dejó 6 hallazgos registrados c
 durable y verifica el recorrido CDAD completo sobre trabajo real (PD-13):
 spec.md:117-122. Suite final 329 passed (`9c92350`); el cierre cierra T7 con el
 review del conjunto (review-014) y el fix de una línea F-SET-3 (`c596e7a`).
-Aprobación de Memory Bank por <owner>.
+Aprobación de Memory Bank por Pablo.
 
 **Decisiones relevantes** (decisión + contexto + razones + trade-offs):
 
@@ -5975,7 +6039,7 @@ por el orquestador; 4–7 con evidencia verificada por el orquestador)
 ([closure.md](specs/004-001-canonical-runtime-artifacts/closure.md)). Suite
 completa: 132 passed tras `5e12c0f` (corrida del test-writer; la del orquestador, 120/120 antes de la matriz); reviews 1–6 (GPT/Codex), review-7
 (Claude, T6) y review externa GPT de T7 con todos los bloqueantes cerrados.
-Merge y Memory Bank aprobados por <owner> (2026-09-29).
+Merge y Memory Bank aprobados por Pablo (2026-09-29).
 
 **Decisiones relevantes** (decisión + contexto + razones + trade-offs):
 
@@ -6194,7 +6258,7 @@ Decisiones clave:
   escritura/ejecución (`find -delete`, `-exec sh`) en los 6 roles read-only
   cuya allowlist declara "solo lectura". Navegación preservada (`ls *`, `wc *`,
   `pwd`, `cd *`, pares `rtk find*` en lectores).
-- **Política de enforcement del dueño (Capa 2, <owner>):** bloquear vectores
+- **Política de enforcement del dueño (Capa 2, Pablo):** bloquear vectores
   directos y evidentes, no bypasses hipotéticos; la expectativa se documenta en
   skills/procedimientos; agente que cumple violando el protocolo sin motivo
   válido = tarea NO cumplida. Definición operativa (N3): "vector directo y
@@ -6227,7 +6291,7 @@ Pendiente (bucket de hardening, NO fixeado acá):
 ## 2026-09-04 — Fix: path-guard reconoce tests colocados (sin ciclo formal)
 
 Fix en `scripts/claude-code-path-guard.sh` (commit `0fd023f`), detectado en
-un proyecto cliente (backend Go + extensión JS) y reportado por <owner>. El
+un proyecto cliente (backend Go + extensión JS) y reportado por Pablo. El
 guard asumía tests en
 `tests/**` dedicado, pero Go EXIGE tests en el mismo paquete/directorio
 (`*_test.go`, requisito del compilador) y JS/TS coloca `*.test.{js,ts}`
@@ -6251,7 +6315,7 @@ variantes Odoo) — 19/19 PASS. Copia instalada (`~/.claude/cdad-scripts/`)
 redesplegada e idéntica a la canónica.
 
 **Deuda de proceso (documentada, no oculta):** el fix se aplicó inline y
-antes del spec — bypass del ciclo CDAD (<owner> pidió ciclo light a mitad de
+antes del spec — bypass del ciclo CDAD (Pablo pidió ciclo light a mitad de
 camino; se decidió no retroactivar y solo documentar). La batería de 19
 casos no vive como test permanente en `tests/` — si el guard vuelve a
 tocarse, incorporarla como RED formal de esa feature.
@@ -6260,23 +6324,23 @@ tocarse, incorporarla como RED formal de esa feature.
 
 Cerrado el epic que corrige los hallazgos de
 `findings/audit-consistencia-2026-09-02.md` (auditoría completa de
-metodología, agentes OpenCode/Claude Code y skills, pedida por <owner>).
+metodología, agentes OpenCode/Claude Code y skills, pedida por Pablo).
 Delegación HITL explícita para todo el epic (spec approval, priorización,
 Memory Bank) — ver `docs/.cdad-state.json` campo `hitl_delegation`.
 
 Decisiones relevantes:
 - **B1 (bash como fuga del aislamiento)**: calibrado como defensa en
-  profundidad, no reescritura estricta — decisión explícita de <owner> antes
+  profundidad, no reescritura estricta — decisión explícita de Pablo antes
   de ejecutar: *"la combinación de barrera estructural parcial + conductual
   está funcionando bastante bien"*. La allowlist de bash cierra la fuga de
   contenido (cat/head/tail/rg) preservando TODO lo legítimo (tests, lint,
   git commit propio, navegación) — ningún rol perdió capacidad real.
-- **Perfil `basic`**: es el más usado por <owner> (costo de tokens) y su
+- **Perfil `basic`**: es el más usado por Pablo (costo de tokens) y su
   comportamiento NO cambió — el fix fue puramente documental (dejar de
   afirmar el anti-bias como garantizado ahí, cuando ADR-007 ya documentaba
   la excepción).
 - **RED verifica requerimiento, no cobertura**: refuerzo explícito pedido
-  por <owner> — un test-writer no debe sobre-especificar más allá del spec
+  por Pablo — un test-writer no debe sobre-especificar más allá del spec
   (tests carísimos/imposibles de satisfacer, tiempo y tokens perdidos).
   Agregado a SKILL.md, stage-3-tdd.md, y a los 4 agentes test-writer.
 
@@ -6289,7 +6353,7 @@ Deuda técnica detectada:
 - Deuda ya registrada sin cambios: CI del repo, dogfood pendiente de varias
   features (ver progress.md Queued).
 
-Próxima feature en cola: ninguna decidida — <owner> define.
+Próxima feature en cola: ninguna decidida — Pablo define.
 
 ## 2026-09-02 — Feature: cdad-004-lint-gate
 
@@ -6332,10 +6396,10 @@ recomendada; epic obligatoria salvo dispensa expresa). Aprobar la política auto
 de epic. Cierre: `docs/specs/014-001-suite-evidence-defaults/closure.md`. Pendiente: cierre del epic 014 con suite
 completa por `scripts/cdad-ci-gate.py`; despliegue reservado al dueño.
 
-## 2026-11-02 — Despliegue (decidido por <owner>)
+## 2026-11-02 — Despliegue (decidido por Pablo)
 
 Epic 014 desplegado al HOME con `./install.sh` (commit `fea6e93b`; respaldo previo en
-`<workspace>/archive/20261102-cdad-pre-epic014`). Agentes: 11 presentes; skills idénticas al repo (sin `__pycache__`).
+`~/clawd/archive/20261102-cdad-pre-epic014`). Agentes: 11 presentes; skills idénticas al repo (sin `__pycache__`).
 Los agentes de OpenCode conservan sus líneas `model:` locales (overlay del usuario). `install.sh --check` sigue en
 rc=1 por un artefacto del entorno: `~/.config/opencode/skills/*` y `~/.claude/skills/*` son symlinks a
 `~/.agents/skills/*` (consolidación del 2026-11-02) y el verificador los cuenta como «0 files».
@@ -6344,10 +6408,10 @@ rc=1 por un artefacto del entorno: `~/.config/opencode/skills/*` y `~/.claude/sk
 
 Recepción contra fuentes congeladas: `instruction_sources` con snapshots en REQUEST.json; render/validate/record/receive desde el respaldo; históricos con vía viva; replay intacto. Cierre: `docs/specs/015-001-frozen-reception/closure.md`. Commits 15051d35..daa4eb8f. Queda 015-002 (intake guards) y la suite completa de cierre del epic.
 
-## 2026-11-03 — Cierre epic 015, despliegue y publicación (autorizados por <owner>)
+## 2026-11-03 — Cierre epic 015, despliegue y publicación (autorizados por Pablo)
 
 Epic 015 cerrado (suite completa verde atribuible, 1967 passed, tercer intento; ver `docs/epics/epic-015-dispatch-reception/integration.md`).
-Desplegado en HOME (respaldo `<workspace>/archive/20261103-cdad-pre-epic015`). Publicado en `origin/main` como un commit
+Desplegado en HOME (respaldo `~/clawd/archive/20261103-cdad-pre-epic015`). Publicado en `origin/main` como un commit
 nuevo saneado (`666c37b8`, fast-forward sin force) desde `.cdad/local/publish-export.sh`; historial privado sin publicar.
 
 ## 2026-11-04 — Feature: 016-003-suite-review-tranche-1
@@ -6383,12 +6447,12 @@ rama local, así que el diff mezcló 593 rutas previas al epic y tres quedaron s
 autorizado por `docs/specs/016-003-suite-review-tranche-1/tranche-1/decision.md`, con revisión si el costo se aparta
 más de 30 % de la proyección.
 
-## 2026-11-04 — Despliegue y publicación del epic 016 (autorizados por <owner>)
+## 2026-11-04 — Despliegue y publicación del epic 016 (autorizados por Pablo)
 
 Epic 016 desplegado al HOME y publicado en `origin/main` como un commit squash (`cbeab5f0`, padre
 `666c37b8`, fast-forward, exactamente 1 commit desde la base capturada; 98 archivos, +50 643/−5 326).
 Instalador: **11/11 agentes**, árbol canónico de skills **byte-idéntico al repo** (con las dos herramientas
-nuevas y sus referencias), respaldo en `<workspace>/archive/20261104-1339-cdad-pre-epic016`. `install.sh --check`
+nuevas y sus referencias), respaldo en `~/clawd/archive/20261104-1339-cdad-pre-epic016`. `install.sh --check`
 y `scripts/validate-subagents.sh` (F011) salen rc=1 por los 16 caminos de skills que son symlinks a
 `~/.agents/skills` —artefacto del entorno, no drift de contenido—; `make validate` da 182 PASS / 1 FAIL por el
 mismo F011 preexistente y no se declara gate verde. Saneamiento de la publicación: rutas locales e ids de

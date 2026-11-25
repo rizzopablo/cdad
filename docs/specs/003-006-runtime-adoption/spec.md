@@ -158,3 +158,24 @@ para el MVP); hooks de Claude Code más allá de `path-guard`; rotación automá
 sesión; anonimización retroactiva de docs existentes (la ruta absoluta
 preadoptada en `docs/runtime-adopted-version.md` va a deuda de anonimización);
 cualquier cambio en las configuraciones del HOME real; push.
+
+## Amendment — 020-001 (2026-11-22)
+
+§2.2 (OpenCode activation) changes for agents: activation emits `$schema` and
+`skills` only; `prepare` publishes no `.opencode/agents/` and no manifest, and
+the project keeps no `source_dir`/`source_version`. OpenCode loads its agents
+from the installed view (D11 as amended by the U3 measurement: `XDG_CONFIG_HOME`
+first, then `HOME`), and a declared id without an installed file is refused.
+The Claude Code section is unchanged.
+
+
+## Amendment — 020-002 (2026-11-22)
+
+The resolution order the 020-001 amendment declared for agents is now enforced
+by the version check too, so `prepare` and `cdad-version-check.py` consult one
+view: `CDAD_OPENCODE_AGENTS_DIR` alone (with `~` expansion) when set, otherwise
+`$XDG_CONFIG_HOME/opencode/agents` (absolute, non-empty; it wins a repeated id)
+then `$HOME/.config/opencode/agents`, deduplicated by resolved path. The
+registered adopted root is not an OpenCode agents source, and the check reads
+the markers only of the roots that win at least one id. §2.2's text is
+otherwise unchanged.

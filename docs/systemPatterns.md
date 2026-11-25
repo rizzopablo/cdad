@@ -250,11 +250,13 @@ tabla en sí la mantiene el orquestador.
   no distingue un retiro de un fallo, y debe leer la transición. Lugares: `project-execution.md` §10 y
   el contrato de `docs/specs/007-006-withdraw-and-republish/spec.md` (que este archivo **no**
   re-enuncia).
-- **Resolver la versión no cuesta un encargo.** La republicación de derivados es un verbo
-  independiente del ciclo de paquetes: publica desde la instalación resuelta y deja estado, paquetes,
-  política y continuidad idénticos, heredando el modelo instalado en vez de elegirlo. La orientación
-  sólo ofrece esa resolución para la pata `project` del `DRIFT`; las otras patas no reciben promesa
-  (`references/orientation.md`).
+- **Resolver la versión ya no cuesta un encargo.** La republicación de derivados fue un verbo
+  independiente del ciclo de paquetes y **se retiró en 020-002** (PC-1): el parser la rechaza con
+  rc=2 y no hay alias, stub ni escritor alternativo. La orientación ya **no** promete una
+  resolución: la vista nombra la pata que diverge y su causa, sostenida por la evidencia del
+  chequeo, y no ofrece reparación porque el chequeo no conoce ninguna (ADR-027 enmendada; PC-6).
+  Retirar un paquete preparado (`register-transition --transition withdraw`) sigue siendo un verbo
+  distinto y vigente (`references/orientation.md`).
 - **Publicación transaccional compartida: el checkpoint de acompañamiento se planifica, no se
   publica.** Quien necesite cerrar la continuidad junto con un cambio propio **no** debe invocar el
   publicador de continuidad por su cuenta: pide el plan (`cdad_continuity.plan_write`, que calcula y
@@ -760,9 +762,12 @@ catch-all deny o pares de comandos durante la simplificación.
 - **Paquetes v2 e identidad lógica:** `.cdad/executions/<execution-id>/execution.json`
   + `dispatches/<attempt-id>.json`; `execution_id` estable entre roles, runtimes
   y sesiones; runtime/modelo/sesión son observaciones (unknown=`null`).
-- **Aplicación por runtime:** OpenCode usa agentes derivados de proyecto
-  `.opencode/agents/` (I9, manifiesto `.cdad-derived.json`); Claude Code usa el
-  guard dinámico `path-guard.sh` que clasifica con el CLI instalado (I10).
+- **Aplicación por runtime:** OpenCode **no** materializa agentes en el proyecto: `prepare`
+  escribe solo las reglas de permiso en `.opencode/opencode.jsonc` y el registro operacional
+  hash-only, y los cuerpos, modos y modelos vienen del agente instalado que el runtime carga
+  (020-001; el manifiesto `.cdad-derived.json` y las copias `.opencode/agents/*.md` se retiraron
+  en 020-002); Claude Code conserva sus copias de proyecto y usa el guard dinámico
+  `path-guard.sh`, que clasifica con el CLI instalado (I10, D17).
 - **Barrera viva por ruta = `read` (OpenCode).** `read` resiste variantes
   absoluta/relativa/`..` y el listado de directorio muestra nombres, no
   contenido. `grep`/`glob` se evalúan por patrón, no por ruta (W-2); `edit`/`write`
@@ -852,13 +857,16 @@ catch-all deny o pares de comandos durante la simplificación.
   PD-12..PD-14; INV-7).** `prepare` resuelve el origen de los agentes de proyecto
   en orden **`CDAD_OPENCODE_AGENTS_DIR` > registro de activación
   (`.cdad/activation.json`) → `<adopted_root>/.config/opencode/agents` > global
-  (`$HOME/.config/opencode/agents`)**. Si el origen resuelto difiere del registro o
+  (`$HOME/.config/opencode/agents`)**.
+
+[Sustituido para OpenCode por `020-001` (ADR-017 enmendada): la fuente de agentes es la vista instalada del runtime —`CDAD_OPENCODE_AGENTS_DIR` si se declara, si no la unión XDG+HOME—, la raíz adoptada aporta solo `skills`, y el manifiesto, `source_dir` y `source_version` se retiran. Lo que sigue en esta viñeta vale para Claude Code y como historia del diagnóstico de procedencia.] Si el origen resuelto difiere del registro o
   del `source_dir` del manifiesto anterior, emite un **diagnóstico por stderr** que
   nombra el registro y las versiones en juego (caso real MIX-V6V7). El manifiesto
-  publicado `.opencode/agents/.cdad-derived.json` declara `source_dir` y
-  **`source_version`**, y el instalador escribe **`version.txt`** en la raíz
-  instalada, de modo que **qué versión cargó una sesión es verificable desde el
-  artefacto publicado**. `opencode reload` sobre un servidor ya iniciado queda
+  publicado `.opencode/agents/.cdad-derived.json` **ya no existe** (020-002 lo retiró junto con
+  las copias que acreditaba); `source_dir` y **`source_version`** quedan en el manifiesto **de la
+  instalación**, escritos por `install.sh`, y `version.txt` en la raíz instalada es el marcador
+  que lee el chequeo. Ninguno de los dos acredita **qué versión cargó una sesión**: la verificación
+  es de coherencia de instalación, y su límite declarado es exactamente eso (020-002 PC-6 y §4). `opencode reload` sobre un servidor ya iniciado queda
   **NO verificado** (se documenta el hecho del dueño y la comprobación aislada; no
   se afirma).
 - **El cierre es un test de integración en raíz aislada (005-005 PD-18; INV-8).**
@@ -1413,10 +1421,14 @@ catch-all deny o pares de comandos durante la simplificación.
   curso + paquete `prepared` ⇒ `continuity-reconcile`, nunca `next-unit`); reposo sin pendiente ⇒
   `next-unit`; configuración incompleta ⇒ `diagnosis`. **No** depende del literal «inicializar» ni
   agrega campo nuevo al estado.
-- **Ausencia ≠ incoherencia en el verdicto de versión.** `UNKNOWN`/`NO-PROJECT-AGENTS` son *ausencia*;
-  `DRIFT` es *incoherencia*; cualquier `rc≠0` se lee «no verificado coherente», nunca `ok`. El caso
-  **«medidor no instalado»** se trata como **ausencia**, no como `DRIFT`; el despliegue es del dueño.
-  Límite declarado: la coincidencia de archivos **no** demuestra lo cargado por una sesión abierta.
+- **Ausencia ≠ incoherencia en el verdicto de versión.** `UNKNOWN` y una vista de agentes vacía
+  son *ausencia*; `DRIFT` es *incoherencia* —versiones distintas, o un mismo id con bytes
+  distintos—; cualquier `rc≠0` se lee «no verificado coherente», nunca `ok`. Un marcador faltante
+  da `UNKNOWN` **aunque exista un conflicto**, y las líneas de conflicto se imprimen igual; por eso
+  las guías operativas condicionan el `DRIFT` a «todos los marcadores contribuyentes presentes».
+  `NO-PROJECT-AGENTS` se retiró con la pata `project` (020-002). El caso **«medidor no instalado»**
+  se trata como **ausencia**, no como `DRIFT`; el despliegue es del dueño. Límite declarado: la
+  coincidencia de archivos **no** demuestra lo cargado por una sesión abierta.
 - **Evidencia mecánica sin enmascarar el `rc`.** El patrón (en `references/orientation.md`) captura el
   retorno **real** del CLI sin tubería que lo sustituya (`PIPESTATUS[0]`, no `$?`); salida acotada con
   evidencia completa por referencia; errores `ERROR: …` accionables. La **asimetría de raíz relativa**
@@ -1580,3 +1592,135 @@ previos quedan byte-idénticos y son evidencia, no superficie de replay — el t
 un acto administrativo explícito (limpiar solo `execution` y `active_packet`, preparar con `--new-execution`),
 no un modo de compatibilidad. Límite declarado: el verificador de versión detecta desacuerdo de marcadores, no
 ediciones de la misma versión, y la migración es manual por decisión, no por falta de tiempo.
+
+## Agentes de proyecto: un escritor, un renderer y la vista instalada como fuente (020-001, 2026-11-22)
+
+- **El bloque `agents` tiene un solo escritor y un solo renderer.** `prepare` es el
+  único que publica `agents.<id>`; la activación escribe `$schema` y `skills` y
+  llama a la misma función. El renderer vive en un módulo stdlib-only,
+  `skills/cdad-cycle/scripts/cdad_opencode_config.py`, y es dueño del parseo JSON
+  estricto, del merge, de los controles de propiedad y edición manual, del registro y
+  de la serialización byte-estable. `republish-agents` compartía ese plan y
+  ese renderer mientras existió; **020-002 lo retiró** (rc=2, sin alias ni stub), de modo que
+  `prepare` es hoy el único escritor del bloque y el renderer no tiene segundo consumidor de
+  escritura.
+  Motivo: dos definiciones del mismo bloque reintroducen la pregunta de precedencia
+  que la feature vino a cerrar. Precio: un módulo más en la familia canónica y un
+  import compartido (`cdad_packet.py` como hermano; `scripts/cdad-activate.py` desde
+  el árbol del checkout).
+- **Cada quien importa el módulo de su propio árbol, y no se agrega identidad.** La
+  activación corre desde el checkout e importa el módulo de
+  `<checkout>/skills/cdad-cycle/scripts/`; `prepare` corre desde el árbol que lo
+  invoca —la instalación, o el checkout en desarrollo— e importa el módulo de su propio `skills/`
+  (`republish-agents` ya no existe: 020-002). Las dos copias pueden ser versiones
+  distintas y no se comparan: no hay mecanismo de pin (D17). La divergencia está
+  acotada por contrato —la activación renderiza solo `$schema`/`skills`, `prepare` es
+  dueño de `agents`— y el import fallido de la activación falla cerrado sin escribir.
+- **La identidad de activación es una proyección, no el archivo entero.** El registro
+  de activación guarda el sha de las claves gestionadas (`$schema`, `skills`) y se
+  marca `"projection": "managed-keys-v1"`; los conflictos se comprueban sobre esa
+  proyección. Un registro previo con sha del archivo completo se acepta una vez si el
+  archivo todavía coincide o si las claves gestionadas actuales ya son las planeadas,
+  y se reescribe en forma de proyección; el segundo run es no-op. La poda retira solo
+  `$schema`/`skills`, nunca un archivo que cargue entradas `agents` propias, y borra
+  el archivo solo si no queda ninguna clave. Motivo medido: comparar el archivo
+  entero convertía «activación después de `prepare`» y su inversa en un «destino en
+  conflicto» falso.
+- **El registro del render es operacional y mínimo.** `<operational_dir>/opencode-agents.json`
+  guarda `{"schema": 1, "entries": {"<id>": "<sha256 del JSON canónico>"}}`, sin
+  versión, commit ni modelo, y solo lo escribe el módulo. Consecuencia declarada: un
+  clon sin el registro conserva las entradas propias y el renderer se niega (F2)
+  nombrando la causa real —«no hay registro del render»— hasta que se retiren o se
+  restaure el registro.
+- **El retiro corre dentro de la transacción de `prepare`, con rollback.** Todo se
+  calcula antes de escenificar: entradas, F1–F7 y el conjunto de retiro. El commit,
+  bajo el lock existente, escribe la config, escribe el registro, mueve las copias
+  retiradas a staging, borra el manifiesto, elimina el directorio si queda vacío y
+  recién entonces renombra el state (punto de commit). Antes de ese punto, el rollback
+  restaura bytes y archivos. Una copia propia modificada hace fallar la corrida; los
+  archivos ajenos nunca se tocan. Con el manifiesto se retira también el aviso de
+  contradicción de origen de 005-005: no queda registro de proyecto donde apoyarlo.
+- **F1–F7 fallan cerrado y nombran la causa, sin escribir ni cambiar mtime.** F1
+  agente instalado ausente (una entrada sin cuerpo construye un agente *allow-all*
+  primario); F2 entrada propia editada a mano —incluida una que lleve cualquier clave
+  distinta de `permissions`—; F3 archivo no parseable como JSON estricto (comentarios
+  incluidos) o con tope/`agents` no-objeto; F4 entrada registrada cuyo id instalado ya
+  no existe (se retira si sigue intacta, se rechaza si fue editada); F5 paridad no
+  garantizada (catch-all instalado de cualquier efecto sobre `read`/`grep`/`glob`,
+  regla `*` de acción después de la primera regla de acción propia, o rol sin reglas
+  que carga `write`/`grep`/`glob` instalados —`edit` queda exento porque todo mapa
+  derivado de `edit` empieza con `*`); F6 la variable declara el directorio de agentes
+  de la raíz adoptada registrada, con el remedio en el mensaje; F7 no hay fuente y
+  quedan copias propias (se rechaza), o no hay copias y queda el aviso rc=0 de R9 sin
+  escribir config ni registro. El default medido que la paridad asume es `allow`, y
+  por eso el reset no emite catch-all: neutraliza solo los recursos que el agente
+  instalado declara para las acciones propias y re-emite las reglas líderes del
+  runtime salvo el `* * allow`.
+- **El despacho exige el cuerpo instalado; una entrada propia no lo sustituye.** El
+  adaptador de OpenCode acepta un agente cuyo `<id>.md` exista en la fuente resuelta
+  —con o sin entrada propia— y rechaza antes de despachar, nombrando el agente,
+  cuando el archivo falta aunque la entrada siga ahí; nunca cae a un agente genérico.
+  Motivo (review F-1): con la fuente ausente, `prepare` avisa rc=0 y deja las entradas
+  grabadas, y el runtime construye con ellas un primario sin system prompt y con las
+  reglas globales `* * allow`, mientras la comprobación de identidad
+  (`session_v2.agent == <id>`) pasaría por el nombre. La corrección se hizo con test
+  primero y enmienda de PC-15/D10.
+- **Límites que esta convención no convierte en garantías.** La fuente de agentes es
+  lo que el runtime carga, y el renderer no puede verlo: `CDAD_OPENCODE_AGENTS_DIR` es
+  una declaración confiada y acotada, y F6 solo rechaza el destino conocido
+  equivocado (compara `realpath`, así que no detecta una ortografía alternativa que
+  resuelva en otro lado). Las reglas líderes son una constante congelada de opencode
+  v2.3.0 junto al fixture del oráculo: un cambio de runtime obliga a re-verificar
+  ambos. La coincidencia del evaluador con el matcher real del runtime (`*`/`**` sobre
+  rutas anidadas) no se demostró con una lectura denegada en vivo: la captura
+  estructural de `debug agents` y las reglas líderes congeladas son el sustituto
+  declarado. Un proyecto con `stack` no vacío necesita la variante instalada. La pata
+  `project` del verificador, `NO-PROJECT-AGENTS`, `rc=4` y `--install-root` **se retiraron en
+  020-002**, junto con el texto que prometía republicar derivados; lo que queda es la asimetría
+  declarada (OpenCode lee cuerpos instalados, Claude Code conserva copias). Claude
+  Code no se modifica (D17). Normativo en
+  `docs/specs/020-001-project-permissions-in-config/spec.md` (PC-1..PC-16) y
+  `closure.md`; este archivo no re-enuncia las postcondiciones.
+
+
+## Verificación de versión y retiro del pin (020-002, 2026-11-22)
+
+- **Un solo chequeo, tres patas y tres verdictos.** `cdad-version-check.py` compara los agentes
+  de OpenCode, el `CLI` que corre el script y Claude Code cuando es detectable: `COHERENT` 0,
+  `DRIFT` 1, `UNKNOWN` 3, uso 2. La pata `project`, el lector del manifiesto de proyecto,
+  `NO-PROJECT-AGENTS` y `rc=4` se retiraron, y `--install-root` se borró del parser sin alias ni
+  shim: quien quiera otra instalación declara `CDAD_OPENCODE_AGENTS_DIR` o corre el chequeo desde
+  ese árbol. Motivo: el flag sustituía la comparación en vez de probarla (D3), y una ausencia de
+  mecanismo no es un resultado (D2).
+- **La vista efectiva es la misma que ve el renderer.** `CDAD_OPENCODE_AGENTS_DIR` sola cuando
+  está declarada y no vacía; si no, la unión de XDG y HOME, deduplicada por `realpath` con XDG
+  ganando un id repetido; la raíz adoptada no es fuente de agentes; solo una raíz que aporta al
+  menos un `cdad-*.md` ganador contribuye su marcador. Una vista vacía o sin marcar es `UNKNOWN`
+  nombrando las fuentes buscadas, nunca `COHERENT`, y un checkout sin `version.txt` no toma
+  prestado el marcador de la instalación. Precio: la declaración explícita se confía, no se
+  observa.
+- **El chequeo nombra evidencia, no culpa ni remedio.** El conflicto (mismo id, bytes distintos)
+  es `DRIFT` y nombra el id y las dos raíces aunque los marcadores coincidan; la ausencia de un
+  marcador es `UNKNOWN` y nombra esa raíz; las líneas de conflicto siguen visibles bajo `UNKNOWN`.
+  `status` informa `verdict`/`verified`/`cause`, sus `divergent_legs` solo contienen patas
+  sostenidas por evidencia, y **no ofrece reparación** ni infiere culpable por mayoría sin
+  evidencia de `CLI`. Precio: el chequeo no puede ver lo que una sesión ya cargó.
+- **La barrera de edición sobrevive al retiro, con otra justificación.** `(edit,
+  .opencode/agents/**, deny)` sigue en el mapa para test-writer, implementer y orchestrator y sus
+  variantes instaladas **aunque el producto ya no escriba copias ahí**: el runtime prefiere un
+  agente local del proyecto con el mismo nombre (006-005 V-14), así que la regla impide que un rol
+  con `* allow` escriba `.opencode/agents/cdad-<rol>.md` y sombree su propio agente instalado en
+  sesiones posteriores. 006-005 PD-24/O-4/INV-16 siguen vigentes y la paridad mantiene exactamente
+  la excepción de 020-001 PC-7, con el oráculo congelado byte-idéntico.
+- **Retirar el pin no es retirar el lector de migración.** El manifiesto es la única prueba de
+  propiedad que permite retirar copias intactas y rechazar una editada a mano: `_opencode_retirement`
+  y su lectura se conservan; se van el cálculo de versión y `source_dir`, la advertencia de
+  contradicción de origen, la reconstrucción y serialización de agentes, la lectura de modelo y
+  `_build_derived_payloads`. Una eliminación por subcadena de todo lo llamado «derived» habría
+  borrado la seguridad junto con el pin (D7).
+- **La migración de este checkout es una operación explícita.** `prepare` —no un efecto colateral
+  del primer despacho— retiró las once copias intactas y el manifiesto y publicó la config sin
+  modelo, versión ni `source_dir`; el siguiente `prepare` ordinario dejó config y registro con
+  sha256 y `mtime_ns` idénticos, con los digests de `path_policy` y `temporary_roots` calculados
+  desde la política aceptada de la ejecución. Límite: migra este checkout, no otros proyectos, y
+  la copia instalada en `~/.agents/skills/` no se actualizó (decisión del dueño).

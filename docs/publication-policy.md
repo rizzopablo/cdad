@@ -138,34 +138,3 @@ viven fuera del árbol publicado (`.cdad-execution/publication/`), para que la
 regla no reintroduzca lo que prohíbe. Una URL que identifica el repositorio
 público no es un crédito: se conserva solo cuando el documento describe dónde se
 publica el proyecto.
-
-## Publicación 2026-11-19 — 020-001
-
-Publicada con el procedimiento vigente: base remota `2c6e9e9a`, commit squash
-único, fast-forward verificado con `ls-remote`; sin force push. Saneamiento del
-árbol completo según la regla permanente: nombres y handle del dueño → `<owner>`,
-workspace → `<workspace>`, rutas de HOME → `<repo>`/`~`, ids de sesión →
-`<session>` y correo personal → `<owner-email>`; `make validate` con el conjunto
-local de patrones sensibles rc=0, instalación aislada y `--check` PASS. La URL
-del repositorio público se conserva en los dos documentos que describen dónde se
-publica el proyecto. Detalle local: `.cdad-execution/publication/publish-2026-11-19.md`.
-
-## Publicación 2026-11-19 (segunda) — corrección del instalador
-
-Base remota `12753d9f`. Commit squash único y fast-forward; sin force push.
-Publica la corrección `f7df80ee` (instalar deja siempre los bytes actuales y
-respalda la copia divergente en `<install root>/.cdad-install-backups/`) y
-`5102b58c` (cuatro casos adaptados, sin nodeids nuevos). Mismo saneamiento del
-árbol completo que la publicación anterior; `make validate` con el conjunto
-local de patrones sensibles rc=0. Detalle local:
-`.cdad-execution/publication/publish-2026-11-19.md`.
-
-## Publicación 2026-11-20 — registro nativo sin transporte
-
-Presentación saneada del árbol completo: los identificadores personales, rutas y
-sesiones de las capturas históricas son marcadores, no transcripciones literales.
-Los originales privados de evidencia y recibos no se modifican. Se conservan las
-notas de publicaciones anteriores; se excluyen los cinco borradores operativos
-históricos bajo `docs/.cdad/memory-drafts/` ya excluidos del remoto.
-Verificación de esta publicación: focal nativo 36 passed y cuatro módulos con
-sustituciones de identidad en fixtures 28 passed; no es una suite completa nueva.

@@ -1,7 +1,7 @@
 # bounded-round-trajectory-v1 — executed record
 
 Declared scenario, not product behavior. Executed on 2026-11-17 in
-`~/<workspace>/tmp/cdad019-005-trajectory`, preserved under `evidence/`.
+`/home/<user>/clawd/tmp/cdad019-005-trajectory`, preserved under `evidence/`.
 
 ## Scenario inputs
 
@@ -38,7 +38,7 @@ A fresh reviewer session, given only those files and the project root, answered:
 
 - Dispatch sent to the receiver, verbatim: `dispatch-receiver-trajectory.md`.
 - Receiver session transcript: `sessions/receiver-trajectory.json`
-  (`<session>`).
+  (`ses_e16258740ffee0CF2tnb09SI3O`).
 - Combined promise E check: `dispatch-promise-e.md` with both attempts and their
   transcripts, including the failed first attempt preserved as such.
 
@@ -56,7 +56,7 @@ A fresh reviewer session, given only those files and the project root, answered:
 
 ## Receiver over the completed trace
 
-`sessions/receiver-completed-trace.json` (`<session>`) read the
+`sessions/receiver-completed-trace.json` (`ses_e16156a2dffeXCBprCBX7xE6od`) read the
 completed `real-trace.md` with the four final review reports and reconstructed: four
 result rounds consumed, the next action is adjudication rather than acceptance, a packet
 identity change without reset, the repeated reception preserved as the same event with no

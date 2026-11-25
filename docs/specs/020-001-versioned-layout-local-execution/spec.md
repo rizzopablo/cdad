@@ -1,7 +1,7 @@
 # Spec — operational-path separation (versioned layout, local execution)
 
 Feature: `020-001-versioned-layout-local-execution`
-Status: Approved by <owner> on 2026-11-19.
+Status: Approved by Pablo on 2026-11-19.
 
 ## Description
 
@@ -163,4 +163,4 @@ blockers require adjudication or replanning, not an automatic extra loop.
 Historical replay, same-version edit detection and automated concurrent-upgrade
 synchronization.
 
-Status: Approved by <owner> on 2026-11-19.
+Status: Approved by Pablo on 2026-11-19.

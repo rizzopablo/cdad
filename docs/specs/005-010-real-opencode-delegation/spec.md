@@ -402,3 +402,10 @@ sin tocar HOME/servidor del dueño).**
   base, así que esa exigencia dejaba la prueba siempre omitida. Lo aislado es CDAD (instalación y
   proyecto); el runtime es el real con `--standalone`, sin operar el servicio del dueño ni escribir
   su configuración.
+
+## Amendment — 020-001 (2026-11-22)
+
+The same source rule as 005-009 applies to the real OpenCode route: the
+pre-dispatch check reads the owned config entry or the installed agent, and the
+positivos no longer require a project copy. The refusal case stays a control,
+not evidence of the source rule.

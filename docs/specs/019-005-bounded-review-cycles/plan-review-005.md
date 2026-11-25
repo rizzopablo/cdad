@@ -13,7 +13,7 @@ Objeto revisado: `docs/specs/019-005-bounded-review-cycles/plan.md`, SHA-256 `0e
 
 ## Evidencia operativa
 
-- `python3 ~/.agents/skills/cdad-cycle/scripts/cdad_packet.py validate-packet --project-root "$PWD" --execution-context .cdad/executions/exec-019-005-bounded-review-cycles-001/execution.json --request .cdad/packets/019-005-bounded-review-cycles-reviewer-plan-review-005/REQUEST.json --packet .cdad/packets/019-005-bounded-review-cycles-reviewer-plan-review-005/PACKET.md` — sin diagnóstico.
+- `python3 /home/<user>/.agents/skills/cdad-cycle/scripts/cdad_packet.py validate-packet --project-root "$PWD" --execution-context .cdad/executions/exec-019-005-bounded-review-cycles-001/execution.json --request .cdad/packets/019-005-bounded-review-cycles-reviewer-plan-review-005/REQUEST.json --packet .cdad/packets/019-005-bounded-review-cycles-reviewer-plan-review-005/PACKET.md` — sin diagnóstico.
 - El mismo CLI con `render`, las mismas opciones de raíz, contexto y solicitud, y `--route C` produjo la identificación recibida. El contexto declara `schema_version: 2`.
 - `sha256sum docs/specs/019-005-bounded-review-cycles/{plan.md,spec.md}` confirmó ambos hashes declarados.
 - No ejecuté pruebas: el objeto era el plan, no una implementación.

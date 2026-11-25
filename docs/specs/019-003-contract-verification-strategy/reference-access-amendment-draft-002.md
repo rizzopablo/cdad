@@ -19,7 +19,7 @@ Revisión examinada del repositorio: `69c01a4fbe68d8cc104ea166a2c08aa0796ac720`.
 La referencia efectiva examinada es:
 
 ```text
-~/.agents/skills/cdad-cycle/references/documentary-contracts.md
+/home/<user>/.agents/skills/cdad-cycle/references/documentary-contracts.md
 SHA-256: a1e0aeafa61a265ffa7c4bc4c013cfef53ee9b71aa5d4298d57f2f6f176be58a
 ```
 
@@ -249,7 +249,7 @@ PCs 7–10 requieren conjuntamente:
 
 ## 6. Evidencia de esta investigación
 
-Desde `<repo>`:
+Desde `/home/<user>/clawd/projects/cdad/cdad`:
 
 ```bash
 python3 scripts/cdad_packet.py validate-request --project-root . --request .cdad/packets/019-003-contract-verification-strategy-architect-draft-002/REQUEST.json

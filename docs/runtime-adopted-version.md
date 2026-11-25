@@ -5,6 +5,14 @@ este mismo proyecto. Mantenido por el orquestador.
 
 ## Versión vigente
 
+**Regla vigente (020-002; prevalece sobre lo que digan las secciones históricas):**
+
+- La versión instalada se verifica con `<skill-dir>/scripts/cdad-version-check.py --project-root <raíz>` en tres piernas: `agents` (la vista efectiva que carga el runtime: `CDAD_OPENCODE_AGENTS_DIR` sola si está definida; si no, `$XDG_CONFIG_HOME/opencode/agents` y luego `$HOME/.config/opencode/agents`), `CLI` (el marcador `version.txt` del árbol que ejecuta el script) y `claude-code` (solo si hay una instalación de Claude Code detectable).
+- Veredictos: `COHERENT` (rc 0; es el único «verificado»), `DRIFT` (rc 1, con todos los marcadores presentes: versiones distintas, o un mismo id de agente con bytes distintos en dos fuentes, aunque sus marcadores coincidan) y `UNKNOWN` (rc 3: falta evidencia, por ejemplo un marcador ausente o ningún agente CDAD). Ausencia e incoherencia son causas distintas y se nombran por separado; un conflicto nombra el id y ambas raíces, también cuando el veredicto es `UNKNOWN` por un marcador ausente.
+- El marcador de la CLI sale del árbol del propio script: un checkout sin `version.txt` da `UNKNOWN`, nunca el marcador de otra instalación. No se lee el `source_version` de ningún manifiesto para dar la versión.
+- No existe pierna de proyecto: no hay manifiesto de derivados que comparar ni pin de versión de proyecto. `prepare` publica los permisos OpenCode en `.opencode/opencode.jsonc` cuando el proyecto declara una política y hay agentes instalados; no se publican copias `.md` de agentes.
+- Las filas e informes históricos de abajo se conservan tal cual. Donde dicen republicar derivados, comprobar la pierna `project` o fijar una versión de proyecto, esa instrucción ya no aplica.
+
 ## Despliegue 2026-10-24 — epic-007 (007-001..003)
 
 - **Commit instalado:** `6b3da4e` (`~/version.txt`). Autorización del dueño: «Si necesitas desplegar puedes hacerlo» (2026-10-24). Script: `.cdad/local/deploy-007-001-003.sh`; respaldo previo en `<workspace>/archive/20261024-2354-cdad-pre-007-001-003`; rollback: copiar el respaldo sobre HOME.
@@ -57,7 +65,8 @@ El bloque siguiente describe la adopción **opcional** por proyecto usada antes
 del despliegue global. No es un requisito del próximo ciclo: con la instalación
 global vigente y sin overrides locales, `prepare` toma esa fuente por defecto.
 No introducir una raíz aislada, activación ni variable de entorno solo para
-resolver derivados anteriores; republicarlos mediante el flujo normal.
+resolver copias derivadas anteriores: ya no hay copias que republicar (ver la regla
+vigente arriba).
 
 1. **Raíz aislada** (nunca HOME):
    `CDAD_INSTALL_ROOT=<home>/.cache/cdad-adopted-2ec12a7 bash install.sh --force`.
@@ -70,10 +79,12 @@ resolver derivados anteriores; republicarlos mediante el flujo normal.
    { "$schema": "https://opencode.ai/config.json",
      "skills": ["<home>/.cache/cdad-adopted-2ec12a7/.config/opencode/skills"] }
    ```
-3. **Agentes de proyecto** — `prepare` publica `.opencode/agents/cdad-*.md` (I9)
-   desde `$CDAD_OPENCODE_AGENTS_DIR` + la política del proyecto, con el manifiesto
-   `.opencode/agents/.cdad-derived.json` (que registra `source_dir` y el sha256 de
-   cada derivado).
+3. **Permisos de agentes** — `prepare` publica los permisos OpenCode de los agentes
+   instalados en `.opencode/opencode.jsonc` (bloque `agents.<id>.permissions`,
+   020-001), a partir de la fuente de agentes que resuelve: `$CDAD_OPENCODE_AGENTS_DIR`
+   o la instalación global. Ya no publica copias `.md` de agentes. El manifiesto
+   `.opencode/agents/.cdad-derived.json` de la publicación anterior no es fuente de
+   verificación de versión.
 
 ## Verificación de que el runtime carga la instalación
 
@@ -164,6 +175,7 @@ anteriores y cachés de Python del producto instalado.
 | v7 final (vigente; activada por el dueño el 2026-10-08) | `ce09ed0` | 2026-10-08 | Agrega T4 de 003-007: unidad despachable, clases en el cableado del orquestador, `resume` como primer paso. Install `--check` PASS (363 grupos). La sonda 2 corrió en un worktree activado con esta raíz. Activada por el dueño; los agentes de proyecto se publican en el próximo `prepare` con `CDAD_OPENCODE_AGENTS_DIR`. | `abcd4d3` (conservada) |
 | v8 (desplegada en la instalación global el 2026-10-09, perfil `basic`; Check PASS) | `9396394` | 2026-10-09 | Cierre de `005-001-idle-and-v7-bootstrap`: aprobación por rol (corrige el I2 circular), `--replace-packet` con conservación y corrección del encargo, reposo legítimo en `validate-state`. Producto idéntico a `ec86ca8` (suite de cierre 629 passed, reproducida por la revisión). Install `--check` PASS (351 grupos; la diferencia con 363 son los `__pycache__` que la v7 generó al usarse). Brechas conocidas, se corrigen en 005-005: los insumos conservados en un reemplazo no se revalidan; `prepare` toma los agentes de `CDAD_OPENCODE_AGENTS_DIR` o de HOME, no del registro de activación; procedimiento y paquetes piden suite completa por GREEN. | `ce09ed0` (vigente) |
 | v9 (reemplazada por el despliegue de 005-006) | `7f66619` | 2026-10-10 | Cierre de `005-005-adoption-coherence`: el reemplazo valida el encargo resultante completo (conservado + corregido), política única de evidencia, y procedencia de la instalación (variable > registro de activación > global) con la versión verificable en el artefacto publicado (`version.txt` + `source_version`). Verificado tras el despliegue por el orquestador: `source_version` del manifiesto == `~/version.txt` == `7f66619f7d928b9ef17de3c846fd8ff8cd0df4f8`, `conflicts: 0`, y el CLI instalado contiene los marcadores de 005-005 (`_activation_registry`, `_installation_version`, `_describe_installation`). Desbloquea **005-002** (dependía de la adopción de esta versión). Cierra O5 de `docs/specs/005-005-adoption-coherence/debt.md`. | `9396394` (conservada) |
+| v10 (desplegada por el dueño el 2026-11-22; cierre del epic 020) | `b282a4f2` | 2026-11-22 | Cierre de `epic-020-project-agents-from-system`: el proyecto declara **solo permisos** en `.opencode/opencode.jsonc` y los cuerpos vienen de los agentes instalados; el verificador compara la vista efectiva en **tres patas** (agents/CLI/claude-code, `COHERENT` 0, `DRIFT` 1, `UNKNOWN` 3) y perdió la pata `project`, `NO-PROJECT-AGENTS`, `rc=4` y `--install-root`; `republish-agents` ya **no existe** (rc=2, sin alias). El `deny` de `.opencode/agents/**` **se conserva** con la razón medida (el runtime prefiere el agente local, 006-005 V-14). Desplegado a pedido del dueño: `install.sh` rc=0, `--check` **PASS** (420 grupos) y `make validate` PASS —F011 era exactamente el drift por no desplegar—. Verificación posterior: el checker **instalado** sobre este checkout da `COHERENT` con las tres patas en `b282a4f2…`; la copia del repo, sin `version.txt`, sigue dando `UNKNOWN` y no toma prestado un marcador. Este checkout quedó migrado por su propio `prepare` (once copias intactas y el manifiesto retirados). | `7f66619` (conservada) |
 | Cierre de 005-006 (reemplazada por el despliegue de 005-008) | `35062b0` | 2026-10-10 | Desplegado por instrucción directa del dueño: arranque guiado, rutas `<skill-dir>` y comprobación única de versión. Verificación independiente: marcador/manifiesto coincidentes, 334/334 hashes correctos, cero conflictos y archivos clave coincidentes en las tres bases. Derivados de proyecto anteriores y R2 real todavía pendientes; no confundir instalación con sesión cargada. | `7f66619` (respaldada por el despliegue) |
 
 | Cierre de 005-008 (vigente, global, perfil `basic`) | `10507e5` | 2026-10-10 | Desplegado por instruccion directa del dueno («si, quiero desplegar 008»): capacidades de rutas coherentes con el clasificador (el test-writer lee y edita su arbol de tests anidado; `_test_patterns` incluye `test_files`) y diagnostico del esquema de politica que nombra el campo ofensor. Verificado: marcador/manifiesto = `10507e5…`, conflicts 0, el CLI instalado contiene el arreglo; el FAIL de `--check` es la deuda conocida de `__pycache__`. Derivados del proyecto republicados por el primer `prepare` (COHERENT rc=0). | `35062b0` (respaldada por el despliegue) |

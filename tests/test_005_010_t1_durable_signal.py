@@ -90,8 +90,10 @@ Cada fallo RED debe ser AssertionError sobre el COMPORTAMIENTO ausente
 from __future__ import annotations
 
 import json
+import shutil
 import time
 import unittest
+from pathlib import Path
 
 from test_005_009_t1_interface import I8_RECORD_KEYS, dispatch_records
 from test_005_009_t2_opencode_adapter import (
@@ -449,7 +451,13 @@ class TestPd6WorkerI8FromDurableRow(AdapterCase):
         # `model_configured` deja de ser null: la premisa de la aserción
         # final («esta corrida NO provisiona config de delegación») sería
         # falsa por contaminación del entorno, no por el contrato.
-        proc = self.run_opencode(fake, user_home=self.empty_user_home())
+        home = self.empty_user_home()
+        shutil.copytree(
+            Path(__file__).parent / "fixtures" / "installed-agents",
+            home / ".config" / "opencode" / "agents",
+            dirs_exist_ok=True,
+        )
+        proc = self.run_opencode(fake, user_home=home)
         out = self.envelope(proc, "PD-6 I8 del worker")
         self.assertEqual(
             out["termination"], "completed",

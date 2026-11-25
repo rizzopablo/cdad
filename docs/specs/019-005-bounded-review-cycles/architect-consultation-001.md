@@ -165,13 +165,13 @@ These require orchestrator/owner decisions; none is assumed here.
 
 - **Modified by this role:** none. No commit created.
 - **Initial/final status:** both showed pre-existing modifications to `docs/.cdad-state.json` and `docs/epics/epic-019-discovery-dialogue/execution.md`.
-- **Primary validation:** installed CLI resolved through `~/.cdad-install-manifest.json`; `validate-request` and `validate-packet` completed successfully. Installed `render --route C` produced identification matching the received declaration. Execution context is v2.
+- **Primary validation:** installed CLI resolved through `/home/<user>/.cdad-install-manifest.json`; `validate-request` and `validate-packet` completed successfully. Installed `render --route C` produced identification matching the received declaration. Execution context is v2.
 - **Intake deviation:** initially used the checkout CLI and fed a manually reproduced dispatch to `intake`. Its structural success is **not accredited as native received-message validation**. Subsequent installed-CLI file validation and manual comparison establish the Route C checks, not transport origin.
 - Exact successful installed commands, with `P=.cdad/packets/019-005-bounded-review-cycles-architect-brainstorm-001` and product root as working directory:
   ```sh
-  python3 ~/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-request --project-root <repo> --request "$P/REQUEST.json"
-  python3 ~/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-packet --project-root <repo> --request "$P/REQUEST.json" --packet "$P/PACKET.md"
-  python3 ~/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py render --project-root <repo> --request "$P/REQUEST.json" --route C
+  python3 /home/<user>/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-request --project-root /home/<user>/clawd/projects/cdad/cdad --request "$P/REQUEST.json"
+  python3 /home/<user>/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-packet --project-root /home/<user>/clawd/projects/cdad/cdad --request "$P/REQUEST.json" --packet "$P/PACKET.md"
+  python3 /home/<user>/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py render --project-root /home/<user>/clawd/projects/cdad/cdad --request "$P/REQUEST.json" --route C
   ```
 - Repository inspection used `read`, `rg`, `sed`, `nl`, and `git status --short`, `git diff --stat`, `git rev-parse HEAD`. Some guessed file paths and an unsupported `validate` help invocation failed; no equivalent permission workaround occurred.
 - No tests or full suite run. This is evidence-grounded design analysis, not proof of implementation or observed agent compliance.

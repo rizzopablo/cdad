@@ -141,10 +141,17 @@ not an assumed machine path. Each CLI and subcommand provides `--help`.
   [execution](skills/cdad-cycle/references/project-execution.md) and
   [re-entry](skills/cdad-cycle/references/re-entry.md).
 - **Recover without repeating effects:** withdraw a prepared assignment that
-  will not be dispatched; reconcile uncertain delivery before retrying;
-  `republish-agents` refreshes derived project agents without preparing another
-  packet and preserves supported model overlays. These operations are owned by
-  the execution and continuity references above.
+  will not be dispatched; reconcile uncertain delivery before retrying. These
+  operations are owned by the execution and continuity references above.
+- **Permissions, agents and version:** a project declares its permissions only.
+  When it has a policy and the installed OpenCode agents are found, `prepare`
+  publishes their permissions into `.opencode/opencode.jsonc`; no derived agent
+  copies are published into the project. The agents a session loads are the
+  installed ones, resolved from `CDAD_OPENCODE_AGENTS_DIR` when set, otherwise from
+  the XDG and HOME OpenCode agents directories. `<skill-dir>/scripts/cdad-version-check.py`
+  compares the agents, the CLI and, when detectable, Claude Code: COHERENT (rc 0),
+  DRIFT (rc 1, all markers present, and versions differ or one agent id has different bytes in two sources)
+  or UNKNOWN (rc 3, version evidence absent). A project leg does not exist.
 - **Choose evidence by promise:** reuse existing checks where they protect the
   obligation, explain each addition, and declare property-test budgets. Full-suite
   policy distinguishes focal work, feature closure and epic closure; CI hosting

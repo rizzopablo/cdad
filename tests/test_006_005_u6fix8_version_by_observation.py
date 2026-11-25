@@ -303,6 +303,10 @@ class U6Fix8Case(unittest.TestCase):
         self.base = Path(self._tmp.name).resolve()
         self.config_home = self.base / "config-home"
         self.config_home.mkdir()
+        shutil.copytree(
+            REPO_ROOT / "tests" / "fixtures" / "installed-agents",
+            self.config_home / "opencode" / "agents",
+        )
         self.home = self.base / "home"
         self.home.mkdir()
         self.fixture_dir = self.base / "fixture"

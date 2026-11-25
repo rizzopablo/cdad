@@ -1,0 +1,19 @@
+{
+  "captured_at": "2026-11-21T22:48:56.877512+00:00",
+  "runtime": "opencode v2.3.0",
+  "source_dir": "/home/<user>/.config/opencode/agents",
+  "command": "cp ~/.config/opencode/agents/cdad-*.md; opencode debug agents",
+  "agents": {
+    "cdad-architect-odoo.md": "e550ffca62fdd22b68383f37501f7d16d04416d32d3dae51a594c0dbdbdb2a77",
+    "cdad-architect.md": "28b48bd0861df2e07131d7141df76d6fa1beed9d0259be9be2dfd736b81ac7a7",
+    "cdad-implementer-odoo.md": "16361bf0f33c6ecbf84e058baa182f1bc6973ab64ddba1cb97bf5a9c779f259d",
+    "cdad-implementer.md": "e31687e9a96c9ff963c3ebe0896529e0c47b63609a907634c9529764a39cab43",
+    "cdad-orchestrator.md": "0f5e01b3ad5e3f96639c5ddeaaff8f3dd44e9081c40267c923147f4329588e6b",
+    "cdad-reviewer-odoo.md": "c82705270463776ed4d8227349a2e9029311bba76131d40485229812d8ecf398",
+    "cdad-reviewer.md": "103c43670def644d59e18eb2c4002be9fc5b7f6c8761a57ea208f2379429ba61",
+    "cdad-scribe-odoo.md": "4dd0b128ed85aa9a1ed91b067484033494c50eee1bc22127a75ebaa229c5c4b0",
+    "cdad-scribe.md": "fd715a6a283aa5bec9c1e8169171d34211a458b90605c2f136d605e547c9d4bd",
+    "cdad-test-writer-odoo.md": "f115e05ed09f039145eb820547c72c258a47bbfa2dadad2b04b1a702c74bd0c1",
+    "cdad-test-writer.md": "70291d6dab2ae81d8b814bbec5203fc87942f5d6b77c760457ded9a242022eab"
+  }
+}

@@ -2,7 +2,7 @@
 
 * Estado: **aceptado** (2026-10-08, orquestador bajo delegación HITL de epic-003; borrador del scribe)
 * Fecha: 2026-10-08
-* Decisores: dueño (<owner>); orquestador bajo delegación HITL de epic-003
+* Decisores: dueño (Pablo); orquestador bajo delegación HITL de epic-003
 * Confianza: **Media**
 
 ## Contexto y enunciado del problema
@@ -65,3 +65,32 @@ absolutas (ANON-1).
   runtime), ADR-012 (política de límites por proyecto), ADR-014 (recepción/materialización/
   aprobación), ADR-016 (continuidad)
 - Enmienda de cierre pendiente: `docs/epics/epic-003-context-efficiency/closure-amendment-draft.md`
+
+## Enmienda 020-001 (2026-11-22) — OpenCode deja de cargar agentes de la raíz adoptada
+
+Medido en la feature `020-001-project-permissions-in-config` (D17 y la enmienda
+D11): para **OpenCode**, la raíz adoptada sigue aportando `skills`, pero los
+**agentes** ya no salen de ella ni de copias del proyecto. `prepare` publica sólo
+`agents.<id>.permissions` en `.opencode/opencode.jsonc`; el cuerpo, modo y modelo
+son los del agente instalado que el runtime carga — `CDAD_OPENCODE_AGENTS_DIR`
+cuando se declara, si no la unión `$XDG_CONFIG_HOME/opencode/agents` +
+`$HOME/.config/opencode/agents` (XDG gana para un mismo id). Un agente declarado
+sin archivo instalado se rechaza (F1) en vez de crear un agente allow-all.
+
+Claude Code **no** cambia: conserva su hook, su guard y sus copias
+`.claude/agents/*.md`, y la activación hacia la raíz aislada sigue siendo su
+ruta. La parte de esta ADR que describe la carga de agentes desde la raíz
+adoptada aplica, desde 020-001, sólo a Claude Code.
+
+
+## Enmienda 020-002 (2026-11-22) — el comprobador de versión consulta la vista instalada
+
+Medido en `020-002-retire-derived-pins-and-migrate` (PC-3..PC-6): la enmienda D11
+de 020-001 rige también para el comprobador de versión. `cdad-version-check.py`
+resuelve los agentes como `prepare` —variable explícita, si no
+`$XDG_CONFIG_HOME/opencode/agents` (absoluto y no vacío; gana un id repetido) y
+`$HOME/.config/opencode/agents`, deduplicado por ruta resuelta— y compara los
+marcadores de las raíces que ganan al menos un id. La raíz adoptada sigue
+aportando `skills` y **no** es origen de agentes para OpenCode; el lado Claude
+Code conserva su excepción y su frontera. La pata `project` del veredicto se
+retira con ellos.

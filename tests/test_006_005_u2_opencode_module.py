@@ -28,7 +28,10 @@ is probed (`--help`), and every fixture is disposable.
   - a disposable SQLite store, built either by the test (`write_store`, for the
     capability/observation surfaces) or by the fake binary (`store.json`, for
     the dispatch surfaces);
-  - `HOME`/`XDG_CONFIG_HOME` redirected inside the test tempdir and the host's
+  - `HOME`/`XDG_CONFIG_HOME` redirected inside the test tempdir and seeded with
+    the frozen installed agents (`tests/fixtures/installed-agents/`), so the
+    runtime's global agents view (D10/D11) resolves under the fixture's own
+    HOME and never under the host's or `agents/`; and the host's
     `OPENCODE_PASSWORD`/`OPENCODE_SERVER_PASSWORD` STRIPPED from every child
     environment (never the host config, never a real runtime, INV-11);
   - the credential sentinel is invented by this file; no host value is used.
@@ -116,7 +119,6 @@ from pathlib import Path
 from test_004_002_t2_bootstrap import (
     build_project,
     read_state,
-    run_cli,
 )
 from test_004_003_t1_draft_contract import (
     DRAFT_PLAN_RELPATH,
@@ -136,6 +138,13 @@ SCRIPTS = SKILL_DIR / "scripts"
 MODULE = SCRIPTS / "cdad_delegate_opencode.py"
 ENTRY = SCRIPTS / "cdad_dispatch.py"
 RESULT_CLI = REPO_ROOT / "scripts" / "cdad_result.py"
+PACKET_CLI = REPO_ROOT / "scripts" / "cdad_packet.py"
+
+# Copias congeladas de los 11 agentes instalados (G-2; MANIFEST.json las
+# acredita). Bajo D10/D11 la fuente de ids y reglas es el directorio global de
+# agentes del runtime, así que el fixture siembra desde aquí y nunca desde
+# `agents/` (fuera del read scope del rol).
+FIXTURE_AGENTS = REPO_ROOT / "tests" / "fixtures" / "installed-agents"
 
 RUNTIME = "opencode"
 FAKE_VERSION = "opencode-fake 1.0.0"          # semver == MATCHING_CLIENT_SEMVER
@@ -401,8 +410,50 @@ class U2ModuleCase(unittest.TestCase):
         self.home.mkdir()
         self.xdg = self.base / "xdg"
         self.xdg.mkdir()
+        self.seed_installed_agents()
         self._projects = 0
         self._fakes = 0
+
+    def installed_agents_dirs(self) -> tuple[Path, ...]:
+        """La vista global de agentes del runtime bajo el HOME/XDG del fixture
+        (D11): XDG primero, luego HOME."""
+        return (
+            self.xdg / "opencode" / "agents",
+            self.home / ".config" / "opencode" / "agents",
+        )
+
+    def seed_installed_agents(self) -> None:
+        """Siembra la vista global con las copias congeladas del fixture.
+
+        El modelo nuevo (D4/D10/D11) resuelve los ids declarados en el
+        directorio global del runtime y ya no publica `.opencode/agents/`: sin
+        esta siembra, `prepare` no encuentra fuente (F1) y el adaptador no
+        puede aceptar el agente del paquete.
+        """
+        sources = sorted(FIXTURE_AGENTS.glob("cdad-*.md"))
+        self.assertTrue(
+            sources,
+            msg="fixture precondition: no frozen installed agents in %s"
+                % FIXTURE_AGENTS)
+        for directory in self.installed_agents_dirs():
+            directory.mkdir(parents=True, exist_ok=True)
+            for source in sources:
+                shutil.copyfile(source, directory / source.name)
+
+    def remove_installed_agent(self, agent: str) -> None:
+        """Retira el archivo instalado de `agent` de TODAS las raíces (D11:
+        XDG gana para un id repetido, así que ambas deben faltar)."""
+        for directory in self.installed_agents_dirs():
+            path = directory / (agent + ".md")
+            if path.exists():
+                path.unlink()
+
+    def packet_cli(self, *args: str, pwd: Path) -> subprocess.CompletedProcess:
+        """El CLI de paquetes con el HOME/XDG del fixture (nunca el del host)."""
+        return subprocess.run(
+            [sys.executable, str(PACKET_CLI), *args],
+            capture_output=True, text=True,
+            env=self.child_env(pwd=pwd), cwd=str(pwd), timeout=300)
 
     # -- project fixture -------------------------------------------------
 
@@ -451,12 +502,12 @@ class U2ModuleCase(unittest.TestCase):
                 "--contract-path", DRAFT_PLAN_RELPATH,
                 "--plan-version", DRAFT_PLAN_VERSION,
             ]
-        prepared = run_cli([
+        prepared = self.packet_cli(
             "prepare", "--project-root", str(root),
             "--role", role, "--substage", substage,
             "--objective", "006-005 U2 RED fixture (%s/%s)" % (role, substage),
             *extra,
-        ])
+            pwd=root)
         self.assertEqual(
             prepared.returncode, 0,
             "fixture: `prepare` of %s/%s must publish the packet: %s"
@@ -499,18 +550,39 @@ class U2ModuleCase(unittest.TestCase):
         paquete canónico se reconstruye (plan T5, «Adaptación de históricos»).
         """
         request = self.rewrite_request(ctx, mutate)
-        rendered = run_cli([
+        rendered = self.packet_cli(
             "render",
             "--project-root", str(ctx["root"]),
             "--execution-context", str(ctx["execution_path"]),
             "--request", str(ctx["request_path"]),
-        ])
+            pwd=ctx["root"])
         self.assertEqual(
             rendered.returncode, 0,
             "fixture: the historical request must render canonically: "
             + tail(rendered.stdout + rendered.stderr))
         ctx["packet_path"].write_text(rendered.stdout, encoding="utf-8")
         return request
+
+    # -- published permissions (D1/D10) ---------------------------------
+
+    def config_agents(self, ctx: dict) -> dict:
+        """The `agents.<id>` entries `prepare` published for the project (the
+        new artifact of D1), never the retired `.opencode/agents/` copies."""
+        path = ctx["root"] / ".opencode" / "opencode.jsonc"
+        self.assertTrue(
+            path.is_file(),
+            msg="fixture precondition: `prepare` published no "
+                "`.opencode/opencode.jsonc` (D1): %s" % path)
+        document = read_json(path)
+        return document.get("agents") or {}
+
+    def remove_config_entry(self, ctx: dict, agent: str) -> None:
+        path = ctx["root"] / ".opencode" / "opencode.jsonc"
+        document = read_json(path)
+        agents = document.get("agents") or {}
+        agents.pop(agent, None)
+        document["agents"] = agents
+        write_json(path, document)
 
     # -- fake runtime ----------------------------------------------------
 
@@ -943,6 +1015,13 @@ class TestPd14AgentTravelsInThePacket(U2ModuleCase):
         conserva su obligación procedimental (no se le atribuye al módulo una
         guarda que no tiene). No se debilita la promesa: sigue exigiendo
         `blocked`, diagnóstico que nombra al agente y cero invocaciones.
+
+        Fuente del fixture bajo el modelo nuevo (D4/D10/D11): el destinatario
+        se acredita por la entrada `agents.cdad-test-writer-odoo` de
+        `.opencode/opencode.jsonc` o por el archivo instalado en la vista
+        global del runtime. El fixture retira AMBAS —nunca `.opencode/agents/`,
+        que ya no se publica— para que el rechazo se atribuya a la variante no
+        publicada y no a una guarda de otro mecanismo.
         """
         ctx = self.new_project(stack="odoo")
         self.assertEqual(
@@ -950,16 +1029,26 @@ class TestPd14AgentTravelsInThePacket(U2ModuleCase):
             msg="fixture precondition: the packet's agent is the one derived "
                 "from role + current stack (PD-7): %r"
                 % ctx["request"].get("agent"))
-        derived = (ctx["root"] / ".opencode" / "agents"
-                   / "cdad-test-writer-odoo.md")
+        entries = self.config_agents(ctx)
+        self.assertIn(
+            "cdad-test-writer-odoo", entries,
+            msg="fixture precondition: `prepare` publishes the owned entry of "
+                "the packet agent in `.opencode/opencode.jsonc` (D1/D10): %r"
+                % sorted(entries))
         self.assertTrue(
-            derived.is_file(),
-            msg="fixture precondition: `prepare` publishes the project-local "
-                "derived agent the module resolves (%s)" % derived)
-        derived.unlink()
-        self.assertFalse(
-            derived.exists(),
-            msg="fixture precondition: the required variant is NOT published")
+            entries["cdad-test-writer-odoo"].get("permissions"),
+            msg="fixture precondition: the owned entry carries its permissions "
+                "block: %r" % entries["cdad-test-writer-odoo"])
+        self.remove_config_entry(ctx, "cdad-test-writer-odoo")
+        self.remove_installed_agent("cdad-test-writer-odoo")
+        self.assertNotIn(
+            "cdad-test-writer-odoo", self.config_agents(ctx),
+            msg="fixture precondition: the owned entry was not removed")
+        for directory in self.installed_agents_dirs():
+            self.assertFalse(
+                (directory / "cdad-test-writer-odoo.md").exists(),
+                msg="fixture precondition: the required variant is NOT "
+                    "installed under the new model (%s)" % directory)
         fake = self.fake_runtime()
 
         proc = self.dispatch(ctx, fake)
@@ -975,8 +1064,8 @@ class TestPd14AgentTravelsInThePacket(U2ModuleCase):
                 % out.get("diagnosis"))
         self.assertRegex(
             diagnosis,
-            r"(?i)publish|publicad|missing|absent|not found|no existe|"
-            r"unpublished|variante|variant",
+            r"(?i)publish|publicad|missing|absent|not available|not found|"
+            r"no existe|unpublished|variante|variant",
             msg="PD-14/010-002 O3: the diagnosis must attribute the refusal "
                 "to the UNPUBLISHED variant (not to a static role mismatch): "
                 "%r" % out.get("diagnosis"))

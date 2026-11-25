@@ -167,6 +167,12 @@ SKILL_DIR = REPO_ROOT / "skills" / "cdad-cycle"
 PACKET_CLI = REPO_ROOT / "scripts" / "cdad_packet.py"
 CONTINUITY_CLI = REPO_ROOT / "scripts" / "cdad_continuity.py"
 
+# Copias congeladas de los 11 agentes instalados (G-2; MANIFEST.json las
+# acredita). Bajo D10/D11 la fuente de ids y reglas es el directorio global de
+# agentes del runtime, así que el fixture siembra desde aquí y nunca desde
+# `agents/` (fuera del read scope del rol).
+FIXTURE_AGENTS = REPO_ROOT / "tests" / "fixtures" / "installed-agents"
+
 RUNTIME = "opencode"
 MODULE_NAME = "cdad_delegate_%s.py" % RUNTIME
 ENTRY_PRODUCT = SKILL_DIR / "scripts" / "cdad_dispatch.py"
@@ -425,7 +431,7 @@ class U65WriteAheadCase(unittest.TestCase):
                 "existe junto a la entrada; este RED no usa un módulo falso"
                 % MODULE_NAME)
 
-        self.agents_src = self.seed_agents()
+        self.seed_agents()
         self.started_flag = self.fixture_dir / "started.flag"
         self.client_pid = self.fixture_dir / "client.pid"
         self.exit_ts_path = self.fixture_dir / "client-exit-ts.txt"
@@ -452,9 +458,7 @@ class U65WriteAheadCase(unittest.TestCase):
         return env
 
     def prepare_env(self) -> dict:
-        env = self.env()
-        env["CDAD_OPENCODE_AGENTS_DIR"] = str(self.agents_src)
-        return env
+        return self.env()
 
     @staticmethod
     def output(proc: subprocess.CompletedProcess) -> str:
@@ -469,20 +473,34 @@ class U65WriteAheadCase(unittest.TestCase):
 
     # -- fixture data -------------------------------------------------------
 
-    def seed_agents(self) -> Path:
-        """Copy of the repo's generated agents (`agents/cdad-*.md`) into a
-        temporary source directory, copied without inspection (the same
-        recipe as 005-009 T2 / 006-001 T1). It is what makes `prepare`
-        publish the project-local derived agent the module checks."""
-        source = self.base / "agents-src"
-        source.mkdir(parents=True, exist_ok=True)
-        for agent in sorted((REPO_ROOT / "agents").glob("cdad-*.md")):
-            shutil.copy(str(agent), str(source / agent.name))
+    def seed_agents(self) -> None:
+        """Seed the runtime's global agents view (D10/D11) with the FROZEN
+        installed agents of `tests/fixtures/installed-agents/`.
+
+        The retired mechanism published project-local derived copies; the new
+        model resolves every declared id in the runtime's global directory and
+        `prepare` refuses an id without an installed file (F1). The fixture
+        copies the frozen bytes under the redirected HOME/XDG, so neither the
+        host config nor `agents/` supplies the source.
+        """
+        sources = sorted(FIXTURE_AGENTS.glob("cdad-*.md"))
         self.assertTrue(
-            (source / "cdad-test-writer.md").is_file(),
-            msg="precondición (fixture): no se pudo sembrar el agente del rol "
-                "desde agents/cdad-*.md")
-        return source
+            sources,
+            msg="precondición (fixture): no hay agentes congelados en %s"
+                % FIXTURE_AGENTS)
+        for directory in self.installed_agents_dirs():
+            directory.mkdir(parents=True, exist_ok=True)
+            for source in sources:
+                shutil.copyfile(source, directory / source.name)
+
+    def installed_agents_dirs(self) -> tuple[Path, ...]:
+        """The runtime's global agents view under the fixture's HOME/XDG
+        (D11): `$XDG_CONFIG_HOME/opencode/agents` first, then
+        `$HOME/.config/opencode/agents`."""
+        return (
+            self.config_home / "opencode" / "agents",
+            self.home / ".config" / "opencode" / "agents",
+        )
 
     def write_fake_binary(self) -> Path:
         path = self.fixture_dir / "bin" / "opencode-u65fake"
@@ -604,8 +622,9 @@ class U65WriteAheadCase(unittest.TestCase):
         return path
 
     def new_project(self) -> dict:
-        """Disposable project with a canonical packet published by `prepare`
-        (and the derived agents published from the seeded source)."""
+        """Disposable project with a canonical packet published by `prepare`,
+        the owned permission entry of the packet agent (D1) and the render
+        record (D2)."""
         root = self.base / "project"
         root.mkdir(parents=True, exist_ok=True)
         build_project(root)
@@ -620,11 +639,36 @@ class U65WriteAheadCase(unittest.TestCase):
             proc.returncode, 0,
             msg="precondición (fixture): `prepare` no publicó el paquete "
                 "(test-writer/red):\n%s" % tail(self.output(proc)))
-        derived = root / ".opencode" / "agents" / "cdad-test-writer.md"
+        config_path = root / ".opencode" / "opencode.jsonc"
         self.assertTrue(
-            derived.is_file(),
-            msg="precondición (fixture): `prepare` no publicó el agente "
-                "derivado del paquete (%s)" % derived)
+            config_path.is_file(),
+            msg="precondición (fixture): `prepare` no publicó "
+                "`.opencode/opencode.jsonc` (D1): %s" % config_path)
+        entries = json.loads(
+            config_path.read_text(encoding="utf-8")).get("agents") or {}
+        self.assertIn(
+            "cdad-test-writer", entries,
+            msg="precondición (fixture): `prepare` no publicó la entrada "
+                "`agents.cdad-test-writer` del agente del paquete (D1): %r"
+                % sorted(entries))
+        self.assertTrue(
+            entries["cdad-test-writer"].get("permissions"),
+            msg="precondición (fixture): la entrada publicada no lleva su "
+                "bloque de permisos: %r" % entries["cdad-test-writer"])
+        record_path = root / ".cdad-execution" / "opencode-agents.json"
+        self.assertTrue(
+            record_path.is_file(),
+            msg="precondición (fixture): `prepare` no escribió el registro de "
+                "render (D2): %s" % record_path)
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            record.get("schema"), 1,
+            msg="precondición (fixture): el registro de render no declara "
+                "`schema: 1`: %r" % record)
+        self.assertIn(
+            "cdad-test-writer", record.get("entries") or {},
+            msg="precondición (fixture): el registro de render no cubre el "
+                "agente del paquete (D2): %r" % record.get("entries"))
         state = read_state(root)
         return {
             "root": root,

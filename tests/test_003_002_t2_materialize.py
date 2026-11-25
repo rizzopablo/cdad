@@ -74,7 +74,7 @@ CONTRACT_BYTES = b"# Spec fixture 003-002 (T2 RED)\n"
 ROLE = "test-writer"
 SUBSTAGE = "red"
 ATTEMPT_ID = "attempt-t2-red-001"
-AUTHORIZED_BY = "<owner> (HITL delegada al orquestador OpenCode)"
+AUTHORIZED_BY = "Pablo (HITL delegada al orquestador OpenCode)"
 
 # staged part del fixture con materialización declarada (§7; kind de la tabla
 # cerrada para test-writer no-audit: raíz permitida `docs/specs/<feature>/`).
@@ -164,14 +164,14 @@ def fixture_state_document() -> dict:
         "stage_history": [{
             "feature": FEATURE_ID,
             "stage": "specification",
-            "approved_by": "<owner>",
+            "approved_by": "Pablo",
             "approved_at": "2026-10-05T00:00:00Z",
             # 005-001 T1 (D3): forma pineada — CONTRACT_BYTES es lo que
             # build_project escribe en CONTRACT_FILE (migración mecánica).
             "contract_path": CONTRACT_FILE,
             "contract_sha256": hashlib.sha256(CONTRACT_BYTES).hexdigest(),
         }],
-        "approver": "<owner>",
+        "approver": "Pablo",
         "last_updated": "2026-10-05T00:00:00Z",
         "execution": None,
         "active_packet": None,

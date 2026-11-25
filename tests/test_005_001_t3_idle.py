@@ -84,7 +84,7 @@ SPEC_FILE = f"docs/specs/{FEATURE_ID}/spec.md"
 SPEC_BYTES = b"# Spec fixture (005-001 T3)\n"
 SPEC_SHA256 = hashlib.sha256(SPEC_BYTES).hexdigest()
 
-APPROVER = "<owner>"
+APPROVER = "Pablo"
 OBJECTIVE = "005-001 T3 objective"
 ROLE, SUBSTAGE = "test-writer", "red"
 IDLE = "idle"

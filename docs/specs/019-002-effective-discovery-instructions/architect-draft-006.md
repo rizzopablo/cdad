@@ -396,7 +396,7 @@ T2 and T3 canonical entries unchanged; all declared focal tests belong to their 
 No files written; validation rc=0
 ```
 
-The exact focused recheck command, executed from `<repo>`, was:
+The exact focused recheck command, executed from `/home/<user>/clawd/projects/cdad/cdad`, was:
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 -B - <<'PY'
@@ -441,11 +441,11 @@ The state-file modification was present at intake. No product changes were made.
 Executed:
 
 ```sh
-python3 scripts/cdad_packet.py validate-request --project-root <repo> --request .cdad/packets/019-002-effective-discovery-instructions-architect-draft-006/REQUEST.json
+python3 scripts/cdad_packet.py validate-request --project-root /home/<user>/clawd/projects/cdad/cdad --request .cdad/packets/019-002-effective-discovery-instructions-architect-draft-006/REQUEST.json
 
-python3 scripts/cdad_packet.py validate-packet --project-root <repo> --request .cdad/packets/019-002-effective-discovery-instructions-architect-draft-006/REQUEST.json --packet .cdad/packets/019-002-effective-discovery-instructions-architect-draft-006/PACKET.md
+python3 scripts/cdad_packet.py validate-packet --project-root /home/<user>/clawd/projects/cdad/cdad --request .cdad/packets/019-002-effective-discovery-instructions-architect-draft-006/REQUEST.json --packet .cdad/packets/019-002-effective-discovery-instructions-architect-draft-006/PACKET.md
 
-python3 scripts/cdad_packet.py render --project-root <repo> --request .cdad/packets/019-002-effective-discovery-instructions-architect-draft-006/REQUEST.json --route C
+python3 scripts/cdad_packet.py render --project-root /home/<user>/clawd/projects/cdad/cdad --request .cdad/packets/019-002-effective-discovery-instructions-architect-draft-006/REQUEST.json --route C
 ```
 
 Request and packet validation returned rc=0 without diagnostics. A subsequent in-memory comparison confirmed complete canonical packet equality and matching Route C metadata.

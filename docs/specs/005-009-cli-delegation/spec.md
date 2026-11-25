@@ -369,3 +369,11 @@ shell **no** demuestra por sí sola la orquestación desde Claude.
   parcialmente resuelto y 7 fuera de esta entrega.
 - El `sha256` del archivo materializado vivirá en el `state` (pin `contract_path` +
   `contract_sha256`), no dentro del archivo.
+
+## Amendment — 020-001 (2026-11-22)
+
+For OpenCode the pre-dispatch agent check accepts the packet agent when an owned
+`agents.<id>` entry exists in `.opencode/opencode.jsonc` or the agent is installed
+in the resolved source (`CDAD_OPENCODE_AGENTS_DIR`, else the XDG+HOME union).
+`.opencode/agents/` is no longer a precondition; when neither source has the
+agent the adapter refuses before dispatch, names it and never falls back.

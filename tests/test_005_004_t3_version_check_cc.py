@@ -60,6 +60,7 @@ def _opencode_root(base: Path, *, version: str | None) -> Path:
     """
     root = base / "opencode-install"
     (root / ".config" / "opencode" / "agents").mkdir(parents=True, exist_ok=True)
+    _write(root / ".config/opencode/agents/cdad-test-writer.md", "# installed agent\n")
     if version is not None:
         _write(root / "version.txt", version + "\n")
     return root
@@ -87,18 +88,6 @@ def _project(base: Path, *, source_dir: Path | None, source_version: str) -> Pat
     """
     proj = base / "project"
     proj.mkdir(parents=True, exist_ok=True)
-    if source_dir is not None:
-        _write(
-            proj / ".opencode" / "agents" / ".cdad-derived.json",
-            json.dumps(
-                {
-                    "schema_version": 1,
-                    "source_version": source_version,
-                    "source_dir": str(source_dir),
-                    "agents": {},
-                }
-            ),
-        )
     return proj
 
 
@@ -127,10 +116,11 @@ def _bare_home(base: Path) -> Path:
     return home
 
 
-def _run(checker: Path, *, project: Path, home: Path) -> subprocess.CompletedProcess:
+def _run(checker: Path, *, project: Path, home: Path, source: Path) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items() if not k.startswith("CDAD_")}
     env["HOME"] = str(home)
     env.pop("XDG_CONFIG_HOME", None)
+    env["CDAD_OPENCODE_AGENTS_DIR"] = str(source)
     return subprocess.run(
         [sys.executable, str(checker), "--project-root", str(project)],
         capture_output=True,
@@ -192,9 +182,8 @@ def test_pd3_cc_leg_reports_version_when_coherent(tmp_path: Path) -> None:
     )
     home = _cc_home(tmp_path, version=OC_VERSION)
 
-    result = _run(checker, project=proj, home=home)
+    result = _run(checker, project=proj, home=home, source=root / ".config/opencode/agents")
 
-    assert _leg(result.stdout, "project") == OC_VERSION, result.stdout
     assert _leg(result.stdout, "agents") == OC_VERSION, result.stdout
     assert _leg(result.stdout, "CLI") == OC_VERSION, result.stdout
     cc = _cc_report(result.stdout)
@@ -226,10 +215,9 @@ def test_pd3_cc_leg_participates_in_verdict_drift(tmp_path: Path) -> None:
     )
     home = _cc_home(tmp_path, version=CC_VERSION)
 
-    result = _run(checker, project=proj, home=home)
+    result = _run(checker, project=proj, home=home, source=root / ".config/opencode/agents")
 
     # Control de la fixture: el lado OpenCode es coherente por si mismo.
-    assert _leg(result.stdout, "project") == OC_VERSION, result.stdout
     assert _leg(result.stdout, "agents") == OC_VERSION, result.stdout
     assert _leg(result.stdout, "CLI") == OC_VERSION, result.stdout
 
@@ -268,7 +256,7 @@ def test_pd3_no_cc_installation_declares_absence_and_keeps_verdict(tmp_path: Pat
     )
     home = _bare_home(tmp_path)  # sin .claude/agents
 
-    result = _run(checker, project=proj, home=home)
+    result = _run(checker, project=proj, home=home, source=root / ".config/opencode/agents")
 
     assert _verdict(result.stdout) == "COHERENT", result.stdout
     assert result.returncode == 0, result.stdout
@@ -298,7 +286,7 @@ def test_pd3_missing_cc_marker_is_unknown_with_cause_not_borrowed(tmp_path: Path
     )
     home = _cc_home(tmp_path, version=None)  # agentes CC presentes, sin marcador
 
-    result = _run(checker, project=proj, home=home)
+    result = _run(checker, project=proj, home=home, source=root / ".config/opencode/agents")
 
     cc = _cc_report(result.stdout)
     assert cc is not None, (
@@ -317,6 +305,7 @@ def test_pd3_missing_cc_marker_is_unknown_with_cause_not_borrowed(tmp_path: Path
     assert not re.fullmatch(r"0(?:\.0+)?", cc.strip()), (
         f"PD-3(d)/INV-3: la pata CC reporto 0 como version ({cc!r})"
     )
+    assert _verdict(result.stdout) == "UNKNOWN" and result.returncode == 3, result.stdout
 
 
 # --------------------------------------------------------------------------- #
@@ -327,7 +316,6 @@ def test_pd3_missing_cc_marker_is_unknown_with_cause_not_borrowed(tmp_path: Path
     [
         ("drift", "DRIFT", 1),
         ("unknown", "UNKNOWN", 3),
-        ("no-project-agents", "NO-PROJECT-AGENTS", 4),
     ],
 )
 def test_pd3_existing_verdicts_unchanged_without_cc(
@@ -337,10 +325,7 @@ def test_pd3_existing_verdicts_unchanged_without_cc(
     `rc` existentes siguen comportandose como hoy, con la linea de ausencia de la
     pata declarada y sin alterar el veredicto (el caso COHERENT/0 esta cubierto
     por `test_pd3_no_cc_installation_declares_absence_and_keeps_verdict`)."""
-    if case == "no-project-agents":
-        root = _opencode_root(tmp_path, version=None)
-        proj = _project(tmp_path, source_dir=None, source_version=OC_VERSION)
-    elif case == "unknown":
+    if case == "unknown":
         root = _opencode_root(tmp_path, version=None)
         proj = _project(
             tmp_path, source_dir=root / ".config" / "opencode" / "agents",
@@ -355,10 +340,13 @@ def test_pd3_existing_verdicts_unchanged_without_cc(
     else:  # pragma: no cover - parametrizacion cerrada
         raise AssertionError(f"caso no declarado: {case}")
 
-    checker = _checker_in_root(root)
+    cli_root = tmp_path / "cli-install"
+    cli_root.mkdir()
+    _write(cli_root / "version.txt", OC_VERSION + "\n")
+    checker = _checker_in_root(cli_root)
     home = _bare_home(tmp_path)
 
-    result = _run(checker, project=proj, home=home)
+    result = _run(checker, project=proj, home=home, source=root / ".config/opencode/agents")
 
     assert _verdict(result.stdout) == expected_verdict, result.stdout
     assert result.returncode == expected_rc, result.stdout
@@ -387,9 +375,8 @@ def test_pd3_checkout_without_marker_stays_unknown_f2(tmp_path: Path) -> None:
     )
     home = _bare_home(tmp_path)
 
-    result = _run(CHECKER, project=proj, home=home)
+    result = _run(CHECKER, project=proj, home=home, source=root / ".config/opencode/agents")
 
-    assert _leg(result.stdout, "project") == OC_VERSION, result.stdout
     assert _leg(result.stdout, "agents") == OC_VERSION, result.stdout
     assert _leg(result.stdout, "CLI") == "(no version.txt found)", result.stdout
     assert _verdict(result.stdout) == "UNKNOWN", result.stdout

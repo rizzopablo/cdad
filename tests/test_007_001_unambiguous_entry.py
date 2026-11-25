@@ -1286,7 +1286,7 @@ def _spec_entry(
     contract_path: str = CONTRACT_FILE,
     contract_sha256: str = DECLARED_SPEC_SHA,
     transition_key: str | None = None,
-    approved_by: str = "<owner>",
+    approved_by: str = "Pablo",
     **extra,
 ) -> dict:
     entry = {
@@ -1307,7 +1307,7 @@ def _history_entry(**extra) -> dict:
     entry = {
         "feature": FEATURE_ID,
         "stage": "discovery",
-        "approved_by": "<owner>",
+        "approved_by": "Pablo",
         "approved_at": "2026-10-19T00:00:00Z",
         "note": "entrada histórica del fixture (no es registro de aprobación)",
     }
@@ -2038,7 +2038,7 @@ def test_status_bound_and_history_independence(tmp_path: Path) -> None:
         {
             "feature": f"999-99{index:03d}-other-feature",
             "stage": "specification",
-            "approved_by": "<owner>",
+            "approved_by": "Pablo",
             "approved_at": "2026-10-20T00:00:00Z",
             "contract_path": f"docs/specs/999-99{index:03d}-other/spec.md",
             "contract_sha256": _sha(f"other-{index}".encode()),

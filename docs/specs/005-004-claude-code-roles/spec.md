@@ -222,3 +222,22 @@ La aceptación es **comportamiento observable sobre el recorrido de §1**, no un
 La firma de la aprobación y sus hashes están registrados en `docs/.cdad-state.json` (`stage_history`, `stage: specification`, con `contract_path`/`contract_sha256` y `plan_path`/`plan_sha256`).
 
 Status: Approved by orchestrator OpenCode (epic-005 delegated HITL) on 2026-10-13
+
+
+## Enmienda 020-002 (2026-11-22) — la pata CC se conserva; los veredictos pasan a tres
+
+Aprobada en `020-002-retire-derived-pins-and-migrate` §3. **PD-3 se conserva
+entero**: la pata Claude Code es declarada y aditiva, participa en el veredicto
+sólo cuando una instalación CC es detectable, nunca cruza una frontera de
+instalación y una marca faltante es `unknown` **con causa**, nunca `0` ni una
+versión prestada.
+
+Dos cláusulas se precisan: (a) el conjunto de patas es de tres —agents,
+CLI, claude-code—, de modo que «los cuatro veredictos y sus `rc` no cambian»
+pasa a **tres**, porque `NO-PROJECT-AGENTS` y `rc=4` se retiran con la pata
+`project` (020-002 PC-5); (b) la resolución de la raíz de instalación CC
+—registro de activación cuando existe y, si no, la instalación global
+detectable— **no cambia**: ya estaba escrita en PD-3 y es la que el comprobador
+aplica. Se confirma, no se supersede. La frontera
+`F2` y la prohibición de leer el manifiesto derivado de OpenCode para inferir el
+lado CC siguen vigentes tal como están escritas.

@@ -43,7 +43,7 @@ La evidencia faltante es una **obligación de aceptación pendiente**, no residu
 
 ## Evidencia operativa
 
-En `<repo>`:
+En `/home/<user>/clawd/projects/cdad/cdad`:
 
 - `cdad_packet.py validate-packet` con la solicitud y paquete identificados: terminó sin diagnóstico.
 - `cdad_packet.py render --route C` con la solicitud identificada: la identificación coincide manualmente con la recibida.

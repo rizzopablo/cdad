@@ -772,3 +772,19 @@ de su tarea, dentro del contrato fijado.)*
   integración**: motivo declarado — el paquete del architect no cambia código y no tiene
   postcondiciones ejecutables.
 - Status: Approved by orquestador OpenCode (HITL delegada epic-005) on 2026-10-12 (ronda draft-003)
+
+
+## Enmienda 020-002 (2026-11-22) — la distinción sobrevive; el veredicto retirado no
+
+Aprobada en `020-002-retire-derived-pins-and-migrate` §3. **PD-4 se conserva en
+lo esencial**: la guía distingue **ausencia** de **incoherencia**, nombra los
+resultados `UNKNOWN` y `DRIFT`, y el caso «medidor no instalado» se declara
+ausencia, nunca `DRIFT`.
+
+Se retira una sola cosa: `NO-PROJECT-AGENTS` y su `rc=4`, porque la pata
+`project` a la que pertenecían se retiró (020-002 PC-5). La mención de
+«republicar» como remedio cae con el verbo. El test de orientación
+(`test_005_003_t2_examples_execute.py::test_pd4_reference_distinguishes_absence_from_incoherence`)
+se adaptó conservando la distinción y dejando de exigir el veredicto retirado;
+no se le añadió ninguna aserción negativa sobre palabras, porque la fidelidad de
+la prosa se juzga por revisión contextual.

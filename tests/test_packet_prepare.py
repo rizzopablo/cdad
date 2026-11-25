@@ -255,30 +255,15 @@ class TestPrepareEffects(PrepareTestCase):
         # la comparación por IGUALDAD EXACTA de conjunto se conservan
         # (prohibido subconjunto, exclusiones o mover la promesa).
         lock_added = (project.root / OPERATIONAL_DIR / ".lock").is_file()
-        # Enmienda de oráculo T6 PRE-GREEN (I9 del plan, PD-8): la publicación
-        # de prepare incluye los derivados de agentes OpenCode del proyecto
-        # (misma transacción y lock). El conjunto es el contrato congelado de
-        # I9: cinco roles base + odoo + orquestador + manifest de derivados.
-        derived_names = (
-            ".cdad-derived.json",
-            "cdad-architect-odoo.md",
-            "cdad-architect.md",
-            "cdad-implementer-odoo.md",
-            "cdad-implementer.md",
-            "cdad-orchestrator.md",
-            "cdad-reviewer-odoo.md",
-            "cdad-reviewer.md",
-            "cdad-scribe-odoo.md",
-            "cdad-scribe.md",
-            "cdad-test-writer-odoo.md",
-            "cdad-test-writer.md",
-        )
+        # 020-001 PC-2/PC-10: the exact publication includes the config and
+        # render record, not derived copies. Without this test the user could
+        # receive unexpected project artifacts alongside the packet.
         self.assertEqual(
             added,
             sorted(
                 [packet_dir_rel, request_rel, packet_rel,
-                 ".opencode", ".opencode/agents"]
-                + [f".opencode/agents/{name}" for name in derived_names]
+                 ".opencode", ".opencode/opencode.jsonc",
+                 f"{OPERATIONAL_DIR}/opencode-agents.json"]
                 + ([f"{OPERATIONAL_DIR}/.lock"] if lock_added else [])))
         changed = sorted(k for k in before if k in after and before[k] != after[k])
         self.assertEqual(changed, [state_rel])

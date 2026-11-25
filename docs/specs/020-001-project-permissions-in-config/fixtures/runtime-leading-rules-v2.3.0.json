@@ -1,0 +1,77 @@
+{
+  "runtime": "opencode v2.3.0",
+  "command": "opencode debug agents",
+  "note": "Longest common leading rule prefix across the 11 CDAD agents.",
+  "rules": [
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "*.env",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "subagent",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "context7_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "exa_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "gh_grep_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "kagi_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "webfetch",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "worktree_*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "openchamber_workflow_answer",
+      "resource": "*",
+      "effect": "deny"
+    }
+  ]
+}

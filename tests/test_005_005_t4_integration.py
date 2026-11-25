@@ -108,7 +108,7 @@ SPEC_REL = f"docs/specs/{FEATURE_ID}/spec.md"
 SPEC_BYTES = b"# Spec fixture (005-005 T4 RED)\n"
 SPEC_DRIFT_BYTES = SPEC_BYTES + b"# linea editada despues de aprobar\n"
 
-APPROVER = "<owner>"
+APPROVER = "Pablo"
 REASON = "contrato editado despues de preparar el paquete (005-005 T4)"
 ROLE, SUBSTAGE = "test-writer", "red"
 CONSERVED_INPUT = "tests/conserved_input.md"
@@ -668,59 +668,6 @@ def find_version_declaration(install_root: Path) -> tuple[str | None, list[str]]
         if value and declared is None:
             declared = value
     return declared, evidence
-
-
-class TestT4Pd14ProvenanceInSitu(T4Case):
-    """PD-14 (in situ, INV-7): con el CLI de la instalación aislada corriendo
-    en su propio mundo (HOME = raíz instalada aislada, NUNCA el HOME real,
-    sin variable de origen ni registro), `prepare` publica el manifiesto de
-    agentes derivados con `source_version` IGUAL a la versión/commit que la
-    instalación aislada declara EN SU RAÍZ. La versión cargada por una
-    sesión debe ser verificable desde el artefacto publicado."""
-
-    def test_t4_pd14_isolated_install_declares_version_and_manifest_declares_it(self) -> None:
-        root = self.make_project()
-        proc = self.prepare(root, home=self._install.install_root)
-        self.assertEqual(
-            proc.returncode, 0,
-            msg=f"PD-14 (precondición): el prepare con el CLI de la "
-                f"instalación aislada debe correr (rc=0): {self.out(proc)!r}")
-
-        manifest_path = root / DERIVED_DIR / DERIVED_MANIFEST
-        self.assertTrue(
-            manifest_path.is_file(),
-            msg=f"PD-14 (precondición): el CLI instalado debe publicar el "
-                f"manifiesto de derivados en {manifest_path} (el origen "
-                f"resuelto es la instalación aislada misma, PD-12 orden 3): "
-                f"{self.out(proc)!r}")
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        expected_source = str(
-            self._install.install_root / ".config" / "opencode" / "agents")
-        self.assertEqual(
-            manifest.get("source_dir"), expected_source,
-            msg=f"PD-14/INV-7 (precondición): el origen resuelto debe ser la "
-                f"instalación aislada ({expected_source!r}): "
-                f"{manifest.get('source_dir')!r}")
-
-        declared, evidence = find_version_declaration(
-            self._install.install_root)
-        self.assertIsNotNone(
-            declared,
-            msg="PD-14: la instalación aislada NO declara su versión/commit "
-                "en su raíz — el producto instalado es una copia sin "
-                "procedencia (sin campo de versión en el manifiesto de "
-                "instalación ni marcador raíz), de modo que `source_version` "
-                "no puede declarar la versión cargada: candidatos "
-                "escaneados en la raíz instalada:\n  "
-                + "\n  ".join(evidence))
-        self.assertEqual(
-            manifest.get("source_version"), declared,
-            msg=f"PD-14: el manifiesto de derivados publicado por el CLI de "
-                f"la instalación aislada declara "
-                f"source_version={manifest.get('source_version')!r} que no "
-                f"es la versión que la instalación declara en su raíz "
-                f"({declared!r}) — qué versión cargó una sesión queda "
-                f"inverificable (INV-7)")
 
 
 # ------------------------------------------------- PD-8/PD-9/PD-10 (in situ)

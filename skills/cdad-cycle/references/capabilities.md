@@ -70,7 +70,7 @@ This inventory is **bound to version/configuration**: it describes the capabilit
 of the **loaded version** and its **configuration**, and it is read against them —
 not against an assumed one. The version disposition is **cited by reference**
 (`orientation.md` §4: the installed version check with its verdicts
-`COHERENT`/`DRIFT`/`UNKNOWN`/`NO-PROJECT-AGENTS`); this inventory does **not** repeat
+`COHERENT`/`DRIFT`/`UNKNOWN`); this inventory does **not** repeat
 that check. It carries **no** environment-specific value: no host path, no provider,
 no model, no server and no raw session id.
 

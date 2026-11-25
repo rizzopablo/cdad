@@ -77,7 +77,7 @@ SPEC_DRIFT_BYTES = SPEC_BYTES + b"# linea editada despues de aprobar\n"
 SPEC_SHA256 = hashlib.sha256(SPEC_BYTES).hexdigest()
 SPEC_DRIFT_SHA256 = hashlib.sha256(SPEC_DRIFT_BYTES).hexdigest()
 
-APPROVER = "<owner>"
+APPROVER = "Pablo"
 OBJECTIVE = "005-001 T2 objective"
 REASON = "contrato editado despues de preparar el paquete"
 
@@ -661,7 +661,7 @@ class TestPd11ReplaceDoesNotInventAuthorization(T2Case):
         state = read_state(root)
         self.assertEqual(
             state["stage_history"][-1]["contract_sha256"], SPEC_SHA256,
-            msg="fixture: el pin sigue en los bytes aprobados (<owner>, no el "
+            msg="fixture: el pin sigue en los bytes aprobados (Pablo, no el "
                 "CLI, registra aprobaciones — INV-2)")
         before = tree_snapshot(root)
         state_before = state_bytes(root)

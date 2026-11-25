@@ -121,7 +121,7 @@ En AUDIT no hay altas, bajas ni modificaciones: 41 funciones existentes todas **
 - Implementación leída: **ninguna** (aislamiento de fase preservado; oráculo solo desde spec/plan/tests declarados).
 - Archivos modificados: **ninguno** (AUDIT no altera tests).
 - Comandos exactos ejecutados (solo lectura + ejecución black-box por runner acordado, sin importar producto):
-  - `python3 scripts/cdad_packet.py validate-request --request .cdad/packets/017-001-suite-performance-test-writer-audit-001/REQUEST.json --project-root <repo> --execution-context .cdad/executions/exec-017-001-suite-performance-001/execution.json` → rc=0
+  - `python3 scripts/cdad_packet.py validate-request --request .cdad/packets/017-001-suite-performance-test-writer-audit-001/REQUEST.json --project-root /home/<user>/clawd/projects/cdad/cdad --execution-context .cdad/executions/exec-017-001-suite-performance-001/execution.json` → rc=0
   - `python3 scripts/cdad_packet.py validate-packet --request … --packet .cdad/packets/017-001-suite-performance-test-writer-audit-001/PACKET.md --project-root … --execution-context …` → rc=0
   - `python3 -m pytest -rs -o addopts= -p no:cacheprovider tests/test_008_002_suite_evidence.py -q` → **5 passed in 4.35s**
   - `python3 -m pytest -rs -o addopts= -p no:cacheprovider tests/test_008_005_ci_gate.py -q` → **19 passed in 10.98s** (11 funciones, 8+2 parametrizadas)

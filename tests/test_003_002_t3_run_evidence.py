@@ -185,14 +185,14 @@ def fixture_state_document() -> dict:
         "stage_history": [{
             "feature": FEATURE_ID,
             "stage": "specification",
-            "approved_by": "<owner>",
+            "approved_by": "Pablo",
             "approved_at": "2026-10-05T00:00:00Z",
             # 005-001 T1 (D3): forma pineada — CONTRACT_BYTES es lo que
             # build_project escribe en CONTRACT_FILE (migración mecánica).
             "contract_path": CONTRACT_FILE,
             "contract_sha256": CONTRACT_SHA256,
         }],
-        "approver": "<owner>",
+        "approver": "Pablo",
         "last_updated": "2026-10-05T00:00:00Z",
         "execution": None,
         "active_packet": None,

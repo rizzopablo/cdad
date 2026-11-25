@@ -120,7 +120,7 @@ def consumer_state(*, epic: str | None = CONSUMER_EPIC) -> dict:
             {
                 "feature": CONSUMER_FEATURE,
                 "stage": "specification",
-                "approved_by": "<owner>",
+                "approved_by": "Pablo",
                 "approved_at": "2026-09-29T00:00:00Z",
                 # 005-001 T1 (D3): forma pineada — el contrato del fixture
                 # es CONTRACT_BYTES, escrito en CONSUMER_CONTRACT (migración
@@ -129,7 +129,7 @@ def consumer_state(*, epic: str | None = CONSUMER_EPIC) -> dict:
                 "contract_sha256": hashlib.sha256(CONTRACT_BYTES).hexdigest(),
             }
         ],
-        "approver": "<owner>",
+        "approver": "Pablo",
         "last_updated": "2026-09-29T00:00:00Z",
         "execution": None,
         "active_packet": None,
@@ -533,25 +533,17 @@ class TestPd12RuntimeMechanismsFromInstall(LandingInstall):
         return root
 
     def test_pd12_i9_local_opencode_agents_generated_from_install(self) -> None:
-        """PD-12/I9: la generación local de agentes OpenCode toma los agentes
-        INSTALADOS: el bootstrap del consumidor corre con
-        CDAD_OPENCODE_AGENTS_DIR apuntando a la instalación aislada y ESE
-        prepare publica .opencode/agents/cdad-*.md en el proyecto consumidor
-        (un solo encargo: PD-4 impide reemplazar un paquete activo)."""
+        """020-001 PC-2/PC-14: el consumidor prepara desde la instalación.
+
+        Sin este test el usuario podría instalar CDAD y no obtener la
+        configuración de permisos al preparar su proyecto.
+        """
         root = self._bootstrapped_consumer(extra_env={
             "CDAD_OPENCODE_AGENTS_DIR": str(self.installed_oc_agents),
         })
-        local_agents = root / ".opencode" / "agents"
-        published = sorted(p.name for p in local_agents.glob("cdad-*.md")) \
-            if local_agents.is_dir() else []
-        self.assertIn(
-            "cdad-test-writer.md", published,
-            msg="PD-12/I9: prepare no publicó los agentes locales en "
-                f".opencode/agents/ desde los agentes INSTALADOS "
-                f"({self.installed_oc_agents}); publicados: {published}")
-        self.assertTrue(
-            (local_agents / ".cdad-derived.json").is_file(),
-            msg="PD-12/I9: falta el manifest de derivados .cdad-derived.json")
+        config = json.loads((root / ".opencode" / "opencode.jsonc")
+                            .read_text(encoding="utf-8"))
+        self.assertIn("cdad-test-writer", config["agents"])
 
     def test_pd12_i10_installed_cc_guard_finds_its_cli(self) -> None:
         """PD-12/I10: el guard CC instalado encuentra su CLI SIN

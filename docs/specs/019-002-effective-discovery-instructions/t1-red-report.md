@@ -23,7 +23,7 @@ Consecuencia sin estos tests: una consulta técnica legítima se rechaza antes d
 
 ## Comandos y resultado
 ```
-cd <repo>
+cd /home/<user>/clawd/projects/cdad/cdad
 PYTHONPATH=.:tests python3 -m unittest -v tests/test_019_002_discovery_delivery.py
 → Ran 4 tests … FAILED (failures=5)   # 5 = 4 tests + 1 subTest, todas AssertionError, ninguna por import/setup
 

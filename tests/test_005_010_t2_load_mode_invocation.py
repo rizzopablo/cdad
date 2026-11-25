@@ -81,6 +81,7 @@ Cada fallo RED debe ser AssertionError sobre el COMPORTAMIENTO ausente
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from test_005_009_t1_interface import dispatch_records
@@ -116,7 +117,7 @@ class TestPd3SubagentEntryDispatches(AdapterCase):
         declara la identidad cdad del rol ( identidad desde la fila) y la
         identidad de sesión declarada es la que la invocación pasó en
         `--session <id>` (PD-1)."""
-        self.assert_derived_agents_published()
+        self.assertTrue((self.agents_src / f"{EXPECTED_ROLE_AGENT}.md").is_file())
         fake = self.fake_runtime("pd3-subagent", variant="succeeded")
         records_before = dispatch_records(self.root, self.execution_id)
 
@@ -170,16 +171,14 @@ class TestPd3UnpublishedDerivedFailsClosed(AdapterCase):
         agente derivado faltante; el binario falso NUNCA es invocado, no
         hubo transporte de bytes, no se declara identidad de sesión, no
         hay recibo y jamás un agente genérico no-Cdad (INV-6)."""
-        self.assert_derived_agents_published()
-        derived = self.root / ".opencode" / "agents" / "cdad-test-writer.md"
-        self.assertTrue(
-            derived.is_file(),
-            msg="precondición (fixture): el derivado cdad-test-writer.md "
-                "no está publicado antes de la manipulación")
-        derived.unlink()  # fixture: el derivado cdad-<rol> NO está publicado
+        (self.root / ".opencode" / "opencode.jsonc").write_text("{}\n")
+        empty = Path(self._tmp) / "empty-agent-source"
+        empty.mkdir()
+        from unittest.mock import patch
+        self.enterContext(patch.dict(os.environ, {"CDAD_OPENCODE_AGENTS_DIR": str(empty)}))
         fake = self.fake_runtime("pd3-absent", variant="succeeded")
 
-        proc = self.run_opencode(fake)
+        proc = self.run_opencode(fake, user_home=self.empty_user_home())
         out = self.envelope(proc, "PD-3 derivado ausente")
 
         # Fallo cerrado pre-despacho, nombrado.
@@ -486,16 +485,12 @@ class TestPd4PwdProjectDirectory(AdapterCase):
                 f"root en la invocación): pwd registrado "
                 f"{call.get('pwd')!r} != {str(self.root)!r}")
 
-        # 2. El agente derivado cdad-<rol> se HALLA en el proyecto PWD (el
-        #    binario falso, como el runtime real, lo busca en
-        #    <PWD>/.opencode/agents/: ahí lo publicó `prepare`).
+        # 2. El binario falso encuentra la entrada de config o el agente
+        #    instalado, sin depender de una copia retirada en el proyecto.
         self.assertIs(
             call.get("agent_found_in_project"), True,
-            msg=f"el binario falso no halló el agente derivado "
-                f"{EXPECTED_ROLE_AGENT} en el proyecto PWD de la "
-                f"invocación (PD-4/T2b: con PWD == project root el "
-                f"derivado publicado por prepare DEBE hallarse donde el "
-                f"runtime real lo busca): agent_found_in_project "
+            msg=f"el binario falso no halló la entrada o el agente instalado "
+                f"{EXPECTED_ROLE_AGENT} (PC-15/D10): agent_found_in_project "
                 f"{call.get('agent_found_in_project')!r}")
 
         # 3. La fila durable lleva directory == project root (no el PWD

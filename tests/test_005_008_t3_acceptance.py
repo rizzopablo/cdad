@@ -89,13 +89,13 @@ from pathlib import Path
 from test_004_002_t2_bootstrap import POLICY_FILE, build_project
 from test_004_002_t5_runtime import (  # noqa: E402
     AGENTS_ENV,
-    assert_no_search_path_entries,
     prepare_args,
+)
+from _opencode_eval import verdict  # noqa: E402
+from test_005_008_t1_nested_tests import (  # noqa: E402
+    assert_no_search_path_entries,
     published_derived,
     require_derived,
-)
-from pd10_permission_semantics import verdict  # noqa: E402
-from test_005_008_t1_nested_tests import (  # noqa: E402
     BASIC,
     CGI,
     DECLARED_FILE,
@@ -252,6 +252,7 @@ class TestPd11AccPositiveCapabilities(InstalledProductProject):
         implementer EDITA implementación y NO edita los tests (PD-4; y su
         `read` no deniega los tests, allow por defecto)."""
         proc = self.prepare_perl()
+        self.assertTrue((self.root / ".cdad-execution/opencode-agents.json").is_file())
         pub = require_derived(self, self.root, (TEST_WRITER, IMPLEMENTER))
         tw, imp = pub[TEST_WRITER], pub[IMPLEMENTER]
         for tool, probe in (("read", BASIC), ("read", HELPER),
@@ -292,6 +293,7 @@ class TestPd11AccPositiveDeclaredTestFiles(InstalledProductProject):
         son tests)."""
         proc = self.prepare_perl(
             test_roots=(), test_files=(DECLARED_FILE,))
+        self.assertTrue((self.root / ".cdad-execution/opencode-agents.json").is_file())
         pub = require_derived(self, self.root, (TEST_WRITER, IMPLEMENTER))
         tw, imp = pub[TEST_WRITER], pub[IMPLEMENTER]
         for tool in ("read", "edit"):
@@ -388,7 +390,7 @@ class TestPd11AccNoSearchPathEntries(InstalledProductProject):
                                  extra_files=(SECRET,))
         pub = require_derived(
             self, self.root, tuple(sorted(published_derived(self.root))))
-        assert_no_search_path_entries(self, pub, PROBES_W2)
+        assert_no_search_path_entries(self, self.root, self.installed_agents_dir, PROBES_W2)
 
 
 if __name__ == "__main__":

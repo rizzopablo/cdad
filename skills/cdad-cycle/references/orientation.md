@@ -96,7 +96,6 @@ that strips trailing newlines, and do not mix metadata into the render.
 | Continuity write-ahead | `<skill-dir>/scripts/cdad_continuity.py begin --project-root ROOT --execution-context EXEC.json --update UPDATE.json` | Before dispatching, to freeze the checkpoint | `--execution-context`, `--update` | `--max-bytes` default 16 KiB | freezes the write-ahead checkpoint; fails closed above the byte limit without truncating |
 | Open the next unit | `<skill-dir>/scripts/cdad_packet.py open-unit --project-root ROOT [--feature ID]` | At rest, to open the next `queued` unit (PD-7) | `--project-root` (relative or absolute, resolved against the cwd) | opens the **first** `queued` of `epic_features` | writes `active_feature`, the entry `in-progress`+`opened_at` and `current_stage=discovery` atomically under the lock; refuses a unit already open or a declared dependency not `done` |
 | Retire a prepared packet | `<skill-dir>/scripts/cdad_packet.py register-transition --transition withdraw --packet PACKET_ID --note TEXT` | The active packet is `prepared` and the assignment will never be dispatched | `--packet`, `--note` | terminal `failed` + entry `withdraw`/`withdrawn`; frees the next `prepare` | keeps the package and closes the current continuity head with a withdrawal checkpoint (no receipt); `project-execution.md` §10 |
-| Republish the derived agents | `<skill-dir>/scripts/cdad_packet.py republish-agents --project-root ROOT` | The `status` version block reports `DRIFT` with the `project` leg divergent | `--project-root` | writes no packet and no state | republishes `.opencode/agents/` + manifest from the resolved installed source; keeps the project owner's `model:` (else the installed one); `project-execution.md` §10 |
 
 ### Project root resolution
 
@@ -135,29 +134,44 @@ asset; it does not duplicate the examples.
 ## 4. Version disposition and the meter (spec §2.4)
 
 Reuse the **installed** `cdad-version-check.py` (not the checkout copy, which
-reports `UNKNOWN`). It prints exactly one verdict, each with its own rc; only
-`COHERENT` is "ok":
+reports `UNKNOWN`). It answers one question: do the **agents** the runtime loads,
+the **CLI** running the script and the **Claude Code** agents (when detectable)
+come from the same installation version? It prints exactly one verdict, each
+with its own rc; only `COHERENT` is "ok":
 
 | Verdict | rc | Meaning |
 |---|---|---|
-| `COHERENT` | 0 | project, agents and CLI share the same version |
-| `DRIFT` | 1 | **incoherencia**: the three are NOT the same version |
-| `NO-PROJECT-AGENTS` | 4 | nothing loaded yet to compare (version NOT verified) |
-| `UNKNOWN` | 3 | an installation marker is missing (version NOT verified) |
+| `COHERENT` | 0 | the compared legs share one version and no agent conflicts |
+| `DRIFT` | 1 | **incoherencia**: a known inconsistency — with all contributing markers present, the versions differ, or the same agent id has different content in two sources. Conflict lines stay visible under `UNKNOWN`: a missing marker yields `UNKNOWN` even when a same-id conflict exists |
+| `UNKNOWN` | 3 | **ausencia**: required evidence is missing (an installation marker, or any CDAD agent); the version is **not verified** |
 
-`UNKNOWN` and `NO-PROJECT-AGENTS` are **ausencia**: the version is **not
-verified**. `DRIFT` is **incoherencia**: a real divergence, distinct from
-absence. Any rc ≠ 0 reads as "not verified as coherent", never as ok.
+Usage errors exit 2. `UNKNOWN` is **ausencia**: the version is **not verified**.
+`DRIFT` is **incoherencia**: a real divergence, distinct from absence. Any rc ≠ 0
+reads as "not verified as coherent", never as ok.
 
-The view's `version` block reports that distinction (an **additive** extension
-of 005-003 §2.4: `verdict`/`verified`/`cause` are conserved). Ante un `DRIFT`
-the block **names the leg that diverges** (`project` / `agents` / `CLI` /
-`claude-code`), **read** from the check's own lines — never inferred — and,
-**only** when that leg is `project`, **what resolves it**: the independent
-`republish-agents --project-root ROOT`, run with the installed script, which
-republishes the project's derived agents from the resolved source without
-preparing a packet (`project-execution.md` §10). Another leg gets **no**
-promise; absence carries **no** resolution clause.
+The three legs:
+
+- **agents** — the OpenCode agents the runtime loads, resolved as `prepare`
+  resolves them: `CDAD_OPENCODE_AGENTS_DIR` alone when set and non-empty;
+  otherwise `$XDG_CONFIG_HOME/opencode/agents` followed by
+  `$HOME/.config/opencode/agents`. Only a source that supplies a winning agent
+  contributes its marker. An empty or missing effective view is `UNKNOWN`, never
+  `COHERENT`.
+- **CLI** — the `version.txt` marker of the tree running the script. An unmarked
+  development checkout is `UNKNOWN`, never a borrowed marker.
+- **claude-code** — the marker behind the Claude Code agents, only when a Claude
+  Code installation is detectable. An undetected one is declared absent and does
+  not take part.
+
+The view's `version` block reports the verdict, `verified` (true only for a
+coherent check) and the `cause`, which separates absence from conflict and names
+the missing roots or the conflicting ids and roots (an **additive** extension of
+005-003 §2.4: `verdict`/`verified`/`cause` are conserved). A divergent leg is one
+of the three above, **read** from the check's own lines, never inferred by
+majority. A project carries **no** version pin: its absence is not a finding, and
+no pin is an incoherence. There is no repair command for a version disagreement:
+the report names the installation evidence to examine, and the next step is to
+resolve that installation and check again.
 
 **The absent meter.** The 005-002 meter may be **absent** from the installed
 skills (the "medidor no instalado" case). That is declared **ausencia** (version
@@ -165,15 +179,16 @@ not verified), **distinta** de `DRIFT`, which is **incoherencia** — an absent
 meter is **never** `DRIFT`. While the meter is not installed, measure with the
 repository artifact **read-only**; deploying it is the owner's and out of scope.
 
-**Methodology-version change.** After an observed methodology-version change (the
-recorded `source_version` differs from the installed one), read
-`<skill-dir>/references/layout-migration.md` and prepare a fresh assignment before
-dispatch. An unmigrated project gets that guide's CLI refusal first.
+**Layout migration.** When a layout incoherence is **observed in the project now**
+and matches one of the causes that `<skill-dir>/references/layout-migration.md`
+names, read that guide and prepare a fresh assignment before dispatch; an
+unmigrated project gets that guide's CLI refusal first. The trigger is that observation, never history: nothing here reconstructs
+a change that happened while nobody looked, and missing version evidence
+(`UNKNOWN`) is not by itself proof of a changed layout.
 
-Republicar by the legitimate path (`prepare` and its derivatives) and verify
-afterwards; do not duplicate manifest/marker inspections without a new
-contradiction. Declared limit: matching files does **not** prove what an open
-session loaded.
+Resolve a reported disagreement in the installation the report names, then run
+the check again; do not duplicate marker inspections without a new contradiction.
+Declared limit: matching files does **not** prove what an open session loaded.
 
 ## 5. Actionable errors — no shortcuts (spec §2.5)
 
@@ -204,7 +219,6 @@ never copy the table. `script` and `procedure` are relative to the installed
 | `render` | `scripts/cdad_packet.py` |
 | `prepare --record-dispatch` | `scripts/cdad_packet.py` |
 | `register-transition --transition withdraw` | `scripts/cdad_packet.py` |
-| `republish-agents` | `scripts/cdad_packet.py` |
 | `begin` | `scripts/cdad_continuity.py` |
 | `checkpoint` | `scripts/cdad_continuity.py` |
 | `reconcile` | `scripts/cdad_continuity.py` |

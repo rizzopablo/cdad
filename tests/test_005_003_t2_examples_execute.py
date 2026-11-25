@@ -53,8 +53,8 @@ Mapeo test → postcondición/borde:
          capturada con el patrón, reporta el rc REAL ≠ 0 y el error accionable
          nombra la causa y la recuperación)
   test_pd4_reference_distinguishes_absence_from_incoherence
-      -> PD-4 (reusa el `cdad-version-check.py` instalado; UNKNOWN /
-         NO-PROJECT-AGENTS = ausencia ≠ DRIFT = incoherencia)
+       -> PD-4, 020-002 PC-11 (reusa el `cdad-version-check.py` instalado;
+          UNKNOWN = ausencia ≠ DRIFT = incoherencia)
   test_pd4_absent_meter_declared_as_absence_not_drift
       -> PD-4 borde («medidor no instalado» se declara ausencia, no DRIFT)
   test_pd11_start_procedure_names_status_view_as_orientation_action
@@ -663,7 +663,7 @@ def test_pd5_reference_declares_real_rc_capture_and_repro(project: _Project) -> 
 
 def test_pd4_reference_distinguishes_absence_from_incoherence() -> None:
     """PD-4: el verdicto reusa el `cdad-version-check.py` instalado y la
-    referencia distingue AUSENCIA (`UNKNOWN`/`NO-PROJECT-AGENTS`) de
+    referencia distingue AUSENCIA (`UNKNOWN`) de
     INCOHERENCIA (`DRIFT`); borde: sin marcador → ausencia, versiones
     divergentes → DRIFT."""
     text = _load_text(ORIENTATION)
@@ -672,17 +672,17 @@ def test_pd4_reference_distinguishes_absence_from_incoherence() -> None:
         "PD-4 violada: la referencia no reusa el medidor de versión instalado "
         "(`cdad-version-check.py`)"
     )
-    for verdict in ("UNKNOWN", "NO-PROJECT-AGENTS", "DRIFT"):
+    for verdict in ("UNKNOWN", "DRIFT"):
         assert re.search(re.escape(verdict), text), (
             f"PD-4 violada: la referencia no nombra el verdicto {verdict} (§2.4)"
         )
 
     absence_re = re.compile(r"(?i)ausencia|absence|no verificado|not verified")
     absence_windows = _window_around(
-        text, re.compile(r"UNKNOWN|NO-PROJECT-AGENTS")
+        text, re.compile(r"UNKNOWN")
     )
     assert any(absence_re.search(w) for w in absence_windows), (
-        "PD-4 violada: `UNKNOWN`/`NO-PROJECT-AGENTS` no se declaran como "
+        "PD-4 violada: `UNKNOWN` no se declara como "
         "AUSENCIA (versión no verificada)"
     )
 

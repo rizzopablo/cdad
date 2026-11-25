@@ -38,20 +38,21 @@ Registro: `.cdad-execution/activation.json` con `adopted_root`, el sha256 del ma
 `<adopted-root>` y, por cada ruta emitida, su sha256 (archivo) o su destino
 (enlace). Orden determinista.
 
-## Procedencia de los agentes de proyecto (005-005 PD-12..PD-14)
+## Procedencia de los agentes de OpenCode (005-005 PD-12..PD-14; 020-002)
 
-`prepare` publica los agentes de proyecto en `.opencode/agents/` y resuelve su
-origen en este orden: (1) `CDAD_OPENCODE_AGENTS_DIR`; (2) la raíz adoptada
-**registrada** en `.cdad-execution/activation.json` → `<adopted_root>/.config/opencode/agents`;
-(3) sin activación, la instalación global (`$HOME/.config/opencode/agents`). El
-manifiesto publicado `.opencode/agents/.cdad-derived.json` declara `source_dir` y
-`source_version` (versión/commit del origen), de modo que es verificable qué
-versión cargó una sesión. Si el origen resuelto difiere del registro o del
-`source_dir` del manifiesto anterior, `prepare` emite en **stderr** un
-diagnóstico que nombra `.cdad-execution/activation.json` y las versiones en juego: nunca
-cambia de versión en silencio (INV-7). La recarga de una sesión ya iniciada y la
-versión cargada se conservan como evidencia histórica **no instalable** bajo
-`docs/` (006-002 PD-9: esa referencia por runtime salió del árbol instalable).
+Los agentes que OpenCode carga salen de la **instalación**, no de una copia en el
+proyecto. Su origen se resuelve en este orden: (1) `CDAD_OPENCODE_AGENTS_DIR`, solo si
+está definido y no vacío; (2) si no, `$XDG_CONFIG_HOME/opencode/agents` (un valor
+relativo se ignora) seguido de `$HOME/.config/opencode/agents`, con las rutas reales
+duplicadas colapsadas y gana XDG ante un id repetido. La raíz adoptada registrada en
+`.cdad-execution/activation.json` **no** es una fuente de OpenCode. `prepare` usa esa
+misma resolución para sus permisos, y `cdad-version-check.py` compara los marcadores
+de las raíces que aportan agentes (`orientation.md` §4). `prepare` no escribe agentes
+ni manifiesto en `.opencode/agents/`: publica los permisos en
+`.opencode/opencode.jsonc`. El check es de solo lectura y no verifica lo que una
+sesión ya iniciada cargó en memoria. La versión cargada por una sesión se conserva como
+evidencia histórica **no instalable** bajo `docs/` (006-002 PD-9: esa referencia por
+runtime salió del árbol instalable).
 
 ## Re-apuntar a otra raíz adoptada
 
@@ -79,3 +80,12 @@ escribir.
   `realpath` y debe quedar bajo `realpath(<project-root>)`; un symlink que
   escape de R es conflicto nombrado (rc≠0, todo o nada).
 - Python stdlib solamente.
+
+## 020-001 amendment (2026-11-22)
+
+For OpenCode, activation no longer carries agents: the adopted root supplies
+`skills`, and the agents come from the installed view (`CDAD_OPENCODE_AGENTS_DIR`,
+else `$XDG_CONFIG_HOME` + `$HOME`, XDG first). `prepare` writes only the
+`agents.<id>.permissions` block into `.opencode/opencode.jsonc` plus its render
+record, and refuses an id with no installed file. Claude Code keeps its hook,
+guard and `.claude/agents` copies.

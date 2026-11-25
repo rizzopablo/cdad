@@ -1,7 +1,7 @@
 {
  "activities": [
   {
-   "session": "<session>",
+   "session": "ses_e5bfcada9ffehdOn238c94oUg3",
    "role": "test-writer",
    "scope": "auditoría barata (primera pasada: B1a+B1b)",
    "batch": "audit-002",
@@ -63,7 +63,7 @@
    "duration_s": 254.5
   },
   {
-   "session": "<session>",
+   "session": "ses_e5bf87f82ffe0aNHmM7QFfmwh1",
    "role": "test-writer",
    "scope": "auditoría barata (primera pasada: B2a+B2b)",
    "batch": "audit-003",
@@ -117,7 +117,7 @@
    "duration_s": 337.2
   },
   {
-   "session": "<session>",
+   "session": "ses_e5bda35e2ffejfaWEfAJKiv95Q",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B1a",
@@ -172,7 +172,7 @@
    "duration_s": 442.4
   },
   {
-   "session": "<session>",
+   "session": "ses_e5bd31ca4ffe1Mr693L1RrHKmm",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B1b",
@@ -246,7 +246,7 @@
    "duration_s": 407.1
   },
   {
-   "session": "<session>",
+   "session": "ses_e5bcc5919ffeMsvNJJrr7W8Edd",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B2a",
@@ -305,7 +305,7 @@
    "duration_s": 292.3
   },
   {
-   "session": "<session>",
+   "session": "ses_e5bc7a02cffefI6lBHGV46LC0z",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B2b",
@@ -363,7 +363,7 @@
    "duration_s": 415.4
   },
   {
-   "session": "<session>",
+   "session": "ses_e5bc0b9a1ffeTbNg9hxy7Sl48F",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B3",
@@ -433,7 +433,7 @@
    "duration_s": 516.1
   },
   {
-   "session": "<session>",
+   "session": "ses_e5bb8af78ffe5BYp7PauPEOH5p",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B4",
@@ -490,7 +490,7 @@
    "duration_s": 412.4
   },
   {
-   "session": "<session>",
+   "session": "ses_e5bb21488ffesCLzoMcXRSthaC",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B5",
@@ -562,7 +562,7 @@
    "duration_s": 438.2
   },
   {
-   "session": "<session>",
+   "session": "ses_e5bab4bd8ffec9H38BUa1S9bKo",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B6",
@@ -616,7 +616,7 @@
    "duration_s": 455.9
   },
   {
-   "session": "<session>",
+   "session": "ses_e5ba446d2ffeIiKWJuKJTI0ffy",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B7",
@@ -677,7 +677,7 @@
    "duration_s": 448.3
   },
   {
-   "session": "<session>",
+   "session": "ses_e5b9d6354ffe4eGZLatiMnBXcD",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B8",
@@ -759,7 +759,7 @@
    "duration_s": 580.8
   },
   {
-   "session": "<session>",
+   "session": "ses_e5b943268ffeJky2qrb4DSitoG",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B9",
@@ -826,7 +826,7 @@
    "duration_s": 460.8
   },
   {
-   "session": "<session>",
+   "session": "ses_e5b8d174effeomkpIz412944EY",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B10",
@@ -885,7 +885,7 @@
    "duration_s": 448.3
   },
   {
-   "session": "<session>",
+   "session": "ses_e5b862c30ffeKaKxYQkQ0XdBBY",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B11",
@@ -964,7 +964,7 @@
    "duration_s": 430.6
   },
   {
-   "session": "<session>",
+   "session": "ses_e5b7f84cbffeXNFHbDFu5NPsRG",
    "role": "test-writer",
    "scope": "auditoría barata",
    "batch": "B12",
@@ -1037,7 +1037,7 @@
    "duration_s": 473.3
   },
   {
-   "session": "<session>",
+   "session": "ses_e5b77ee22ffeMWJEC3DO8SIZVk",
    "role": "test-writer",
    "scope": "auditoría barata (reemisión B12b: 010-000)",
    "batch": "audit-018",
@@ -1065,7 +1065,7 @@
    "duration_s": 268.2
   },
   {
-   "session": "<session>",
+   "session": "ses_e5b6f0f60ffelgdQC2M1m7yG5z",
    "role": "reviewer",
    "scope": "revisión semántica independiente del tramo",
    "nodeids": [
@@ -2103,7 +2103,7 @@
  },
  "shared_preparation": [
   {
-   "session": "<session>",
+   "session": "ses_e5beebd9affeLKiLE41D6kesF3",
    "role": "test-writer",
    "scope": "corrección de producto: RED del validador legacy",
    "commands": [
@@ -2124,7 +2124,7 @@
    "note": "trabajo de método: no audita nodeids del tramo; se declara aparte para no inflar el costo por test"
   },
   {
-   "session": "<session>",
+   "session": "ses_e5be26339ffeA0zWChGe2Q22Vm",
    "role": "test-writer",
    "scope": "corrección de producto: fixture de R-F",
    "commands": [
@@ -2145,7 +2145,7 @@
    "note": "trabajo de método: no audita nodeids del tramo; se declara aparte para no inflar el costo por test"
   },
   {
-   "session": "<session>",
+   "session": "ses_e5bebf406ffeJDA1y45FFugn8w",
    "role": "implementer",
    "scope": "corrección de producto: GREEN del validador legacy",
    "commands": [
@@ -2167,7 +2167,7 @@
    "duration_s_receipt": 615.1,
    "measurement": "intervalo completo de la sesión (primer turno bloqueado + continuación tras el fix de fixture); el recibo de entrega se registró a los 615,1 s",
    "overlap_with": {
-    "session": "<session>",
+    "session": "ses_e5be26339ffeA0zWChGe2Q22Vm",
     "scope": "corrección de producto: fixture de R-F",
     "overlap_s": 90.1,
     "note": "la continuación de GREEN-002 corre en paralelo con el fixture RED-003; se declara y no se descuenta de la suma de sesiones: aggregated_s se informa como unión de intervalos"

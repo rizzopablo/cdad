@@ -40,6 +40,12 @@ intento nuevo (D3/PC-07c), regla de presencia ``execution_context`` ⇒
 ``agent`` (D3/PC-08) y exclusión de ``agent`` del render (D3/PC-08). No se lee
 implementación para fijar el resultado esperado.
 
+Bajo el modelo nuevo (D4/D10/D11) todo id declarado necesita fuente instalada:
+antes de publicar, el fixture instala en la vista global del HOME aislado la
+variante de ``stack`` que deriva el caso, copiando byte a byte el agente
+congelado de ``tests/fixtures/installed-agents/`` bajo el nombre sufijado. La
+aserción de derivación no cambia; solo cambia dónde mira el fixture.
+
 Recorrido integrado final (PC-12.b, O5)
 ---------------------------------------
 Generación (``make agents`` en la copia descartable) → instalación aislada con
@@ -95,6 +101,7 @@ from tests.test_010_002_documentary_role_integration import (
     AgentBindingCase,
     CANONICAL_PACKETS,
     SKILL_ROOTS,
+    install_fixture_agent,
 )
 from tests.test_packet_prepare import PACKET_CLI, PrepareProject, run_prepare
 from tests.test_role_packet_render import parse_packet
@@ -229,7 +236,20 @@ def _canonical_argv(project: PrepareProject, objective: str) -> list[str]:
 def _publish(
     project: PrepareProject, objective: str, label: str
 ) -> tuple[str, Path]:
-    """Publica y devuelve ``(packet_id, packet_dir)`` o falla con la PC."""
+    """Publica y devuelve ``(packet_id, packet_dir)`` o falla con la PC.
+
+    Antes de publicar, instala en la vista global del fixture (D11) el agente
+    canónico que el stack vigente deriva: bajo el modelo nuevo todo id
+    declarado necesita fuente instalada (F1) y la variante de stack se crea
+    copiando el agente congelado del rol bajo el nombre sufijado.
+    """
+    state = json.loads(project.state_path.read_text(encoding="utf-8"))
+    install_fixture_agent(
+        canonical_agent(
+            project.role, state.get("stack"), absent="stack" not in state
+        ),
+        project.role,
+    )
     result = run_prepare(PACKET_CLI, *_canonical_argv(project, objective))
     if result.returncode != 0:
         raise AssertionError(

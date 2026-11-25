@@ -117,6 +117,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import unittest
@@ -170,6 +171,8 @@ class TestO1EmptyEnvCredentialIsAbsent(ServerCredentialCase):
         server = self.server_fixture(require=O1_FILE_PASSWORD)
         fake = self.fake_runtime("o1", variant="succeeded")
         config_home = self.new_config_home("o1-xdg")
+        shutil.copytree(Path(__file__).parent / "fixtures" / "installed-agents",
+                        config_home / "opencode" / "agents")
         self.write_env_file(
             self.default_env_file(config_home),
             "# fixture (O-1): the file carries the credential the env leaves "
@@ -220,6 +223,8 @@ class TestO4IncorrectEnvCredentialDiagnosis(ServerCredentialCase):
         fake = self.fake_runtime("o4", variant="succeeded")
         # The document exists (normal post-install state); no credential file.
         config_home = self.new_config_home("o4-xdg")
+        shutil.copytree(Path(__file__).parent / "fixtures" / "installed-agents",
+                        config_home / "opencode" / "agents")
         self.config_server(fake, server)
 
         proc = self.dispatch_server(
@@ -287,6 +292,9 @@ class RedirectedRootReaderCase(InstallerHarness, ServerCredentialCase):
         `HOME` at another tempdir, declaring `CDAD_INSTALL_ROOT` (§2.2/INV-6).
         The host credential variables are stripped (never the host config)."""
         home.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(Path(__file__).parent / "fixtures" / "installed-agents",
+                        home / ".config" / "opencode" / "agents",
+                        dirs_exist_ok=True)
         env = dict(os.environ)
         for var in (OPENCODE_PASSWORD_ENV, OPENCODE_SERVER_PASSWORD_ENV,
                     "XDG_CONFIG_HOME"):

@@ -218,7 +218,7 @@ PLAN_FIXTURE = (
 EPIC_PLAN_APPROVAL_FIXTURE = {
     "epic": EPIC_FIXTURE,
     "stage": "epic-plan",
-    "approved_by": "<owner>",
+    "approved_by": "Pablo",
     "approved_at": "2026-10-19T00:00:00Z",
     "plan_path": "docs/epics/%s/plan.md" % EPIC_FIXTURE,
 }

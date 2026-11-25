@@ -2,7 +2,7 @@
 
 - **Estado:** Aceptado (aprobación del Memory Bank por el dueño el 2026-11-20).
 - **Fecha:** 2026-11-20.
-- **Decisor:** <owner> (aprobado el 2026-11-20).
+- **Decisor:** Pablo (aprobado el 2026-11-20).
 - **Confianza:** Media — alta sobre la frontera de configuración; media sobre si la decisión merece estatus permanente de ADR o basta la spec.
 - **Origen:** `docs/specs/native-record-without-external-config-2026-11-20/{spec.md,review.md}`; producto `5be4ff93`.
 

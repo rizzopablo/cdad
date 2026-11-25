@@ -344,6 +344,10 @@ class TestPd8RealOpenCodeIntegration(AdapterCase):
         dueño)."""
         config_home = Path(self._tmp) / "xdg-config"
         config_home.mkdir(parents=True, exist_ok=True)
+        agents = config_home / "opencode" / "agents"
+        agents.mkdir(parents=True, exist_ok=True)
+        (agents / f"{EXPECTED_ROLE_AGENT}.md").write_text(
+            MINIMAL_TEST_AGENT_SOURCE, encoding="utf-8")
         return config_home
 
     def delegation_config(self, config_home: Path) -> Path:
@@ -382,8 +386,9 @@ class TestPd8RealOpenCodeIntegration(AdapterCase):
              "--exec-config", str(config)],
             capture_output=True, text=True,
             env={**os.environ,
-                 "CDAD_INSTALL_ROOT": str(self._tmp),
-                 "XDG_CONFIG_HOME": str(config_home)},
+                  "CDAD_INSTALL_ROOT": str(self._tmp),
+                  "XDG_CONFIG_HOME": str(config_home),
+                  "CDAD_OPENCODE_AGENTS_DIR": str(config_home / "opencode" / "agents")},
             timeout=DELEGATE_SUBPROCESS_TIMEOUT)
 
     def assert_token_in_delivery(self) -> None:
@@ -415,9 +420,10 @@ class TestPd8RealOpenCodeIntegration(AdapterCase):
         ejecución y `model_configured` del `delegation.json` del test
         (006-003 D3/U4: reformulación declarada — la única fuente del modelo
         de la delegación externa)."""
-        self.assert_derived_agents_published()
         config = self.integration_config()
         config_home = self.delegation_home()
+        self.assertTrue((config_home / "opencode" / "agents" /
+                         f"{EXPECTED_ROLE_AGENT}.md").is_file())
         delegation = self.delegation_config(config_home)
         self.assertTrue(
             delegation.is_file(),

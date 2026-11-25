@@ -180,7 +180,7 @@ Structural checks, semantic review and owner acceptance remain separate. No sema
 
 ### Commands and observed results
 
-Executed from `<repo>`:
+Executed from `/home/<user>/clawd/projects/cdad/cdad`:
 
 ```sh
 python3 scripts/cdad_packet.py validate-request --project-root "$PWD" --request .cdad/packets/019-001-discovery-dialogue-contract-architect-discovery-001/REQUEST.json

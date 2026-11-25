@@ -196,7 +196,7 @@ class TestF1ReuseValidatesCurrentState(RfCase):
         state["stage_history"].append({
             "feature": OTHER_FEATURE_ID,
             "stage": "specification",
-            "approved_by": "<owner>",
+            "approved_by": "Pablo",
             "approved_at": "2026-09-29T00:00:00Z",
             "contract_path": OTHER_CONTRACT_FILE,
             "contract_sha256": OTHER_CONTRACT_SHA256,
@@ -238,7 +238,7 @@ class TestF1ReuseValidatesCurrentState(RfCase):
         state["stage_history"].append({
             "feature": OTHER_FEATURE_ID,
             "stage": "specification",
-            "approved_by": "<owner>",
+            "approved_by": "Pablo",
             "approved_at": "2026-09-29T00:00:00Z",
             "contract_path": OTHER_CONTRACT_FILE,
             "contract_sha256": OTHER_CONTRACT_SHA256,

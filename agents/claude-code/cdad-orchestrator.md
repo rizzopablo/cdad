@@ -267,17 +267,12 @@ owned by the specs they cite and are never restated here):
   `disposition` (that resolves a dispatch) and not a replacement (that publishes a
   successor); the checks are owned by
   `docs/specs/007-006-withdraw-and-republish/spec.md`.
-- **`DRIFT` whose only divergent leg is `project`** — `republish-agents
-  --project-root ROOT` with the installed script republishes the project's derived
-  agents and their manifest from the resolved installation without preparing a
-  packet and without touching the cycle state or the continuity; the compact view
-  names it as the resolution of that leg (`references/orientation.md` §4). Another
-  divergent leg has no such promise.
+- **`DRIFT` or `UNKNOWN` in the version check** — the report names the divergent
+  leg and its cause; the procedure is `references/orientation.md` §4.
 
 Procedure detail lives in its own sources (do not clone here):
 `skills/cdad-cycle/references/` (stages, gates, handoff-prompts, re-entry,
-anti-patterns); suspending, re-taking and retiring a unit, and republishing its
-derived agents, are defined by `references/project-execution.md` and
+anti-patterns); suspending, re-taking and retiring a unit are defined by `references/project-execution.md` and
 `references/orientation.md`.
 Documentary engagements (pointer:
 `skills/cdad-cycle/references/documentary-contracts.md`): for a documentary

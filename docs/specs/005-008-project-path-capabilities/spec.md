@@ -364,3 +364,11 @@ $ python3 -m pytest tests/test_004_002_t1_policy.py tests/test_004_002_t5_review
 - **VERIFY abiertos** (§8): 1, 3, 5 y 6 se cierran o se declaran en la aceptación (T3) con el
   dueño; 2 queda resuelto por D1 y verificado en T1; 4 se fija por test (PD-6) y se confirma en el
   recorrido.
+
+## Amendment — 020-001 (2026-11-22)
+
+The absolute path verdicts are asserted on the config block
+(`agents.<id>.permissions` in `.opencode/opencode.jsonc`) composed with the
+installed agent's rules and the runtime's leading rules. W-2 (no grep/glob path
+entries) applies to the derived map region only: the reset emits the installed
+agent's grep/glob resources and that is expected.

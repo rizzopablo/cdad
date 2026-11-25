@@ -144,3 +144,18 @@ despliegue, `opencode reload` **no verificado**, y el gate es una suite local **
 - ADR relacionados: ADR-003 (el orquestador materializa artefactos), ADR-011 (autonomía
   supervisada), ADR-017 (activación por proyecto hacia raíz aislada), ADR-019 (aprobación por
   rol que nombra el contrato; reemplazo que conserva y corrige el encargo)
+
+
+## Enmienda 020-002 (2026-11-22) — la procedencia declarada es la de la instalación
+
+Medido en `020-002-retire-derived-pins-and-migrate`: la procedencia que este ADR
+declara se conserva **en la instalación** —`version.txt` en la raíz de
+instalación y `source_dir`/`source_version` en el manifiesto que `install.sh`
+escribe— y se retira **en el proyecto**: no hay manifiesto derivado del
+proyecto, ni `project_model`, ni pata `project` en el veredicto, y el verbo que
+republicaba copias derivadas ya no existe (PC-1/PC-2/PC-5). Un lector debe
+buscar la **versión declarada por la instalación** en su artefacto
+(`version.txt`), y `source_dir`/`source_version` son metadato del instalador que
+el comprobador no lee. El marcador **no** atestigua la versión de una sesión ya
+cargada: ése es el límite declarado de la feature y la razón por la que 020-002
+corrigió el comentario del instalador.

@@ -227,3 +227,32 @@ No se fabrican ni se retiran variables de habilitación de aceptaciones reales. 
 - **PC-8a:** con una preparación que cruza su deadline (p.ej. `/api/info` demora más que el presupuesto preparatorio), el adaptador **no ejecuta** el cliente, no fabrica sesión/recibo, y el diagnóstico identifica el **agotamiento preparatorio** (no un `bounded wait (0.0 seconds)`).
 - **PC-8b:** con preparación admisible, queda presupuesto positivo reservado para el cliente y la observación durable, sin ampliar la cota total.
 - Test determinista con binario OpenCode falso y servidor loopback controlado: registrar `--version`/`run`; variante que cruza el deadline (no `run`) y variante dentro del presupuesto (fila durable `idle` → resultado).
+
+## Amendment — 020-001 (2026-11-22)
+
+§4's OpenCode agents precedence keeps the HOME/XDG isolation for tests but not
+as the product rule: the installed view is the union of
+`$XDG_CONFIG_HOME/opencode/agents` (when absolute and non-empty; it wins for a
+repeated id) and `$HOME/.config/opencode/agents`, deduplicated by resolved path,
+with `CDAD_OPENCODE_AGENTS_DIR` overriding both. Measured on opencode v2.3.0 in
+020-001 (D11 amendment); the suite's isolation seeds both directories.
+
+
+## Enmienda 020-002 (2026-11-22) — la promesa de PC-2 se conserva; sólo se movió el hook
+
+Aprobada en `020-002-retire-derived-pins-and-migrate` §3. **PC-2 se conserva**:
+el origen de agentes sigue al HOME vigente en el momento de la llamada, y
+cambiar HOME cambia el fallback sin reimportar. Lo que cambió es el enganche de
+la prueba: bajo la disposición de AUDIT de U1, la aserción contra
+`_derived_source_dir` se sustituyó por una aserción equivalente contra el
+superviviente `_opencode_agents_sources`, que resuelve el mismo HOME diferido
+(equivalencia confirmada por medición antes del reemplazo). Las demás
+aserciones de aislamiento no se tocan.
+
+Dos cláusulas de «Resolución de agentes» quedan superseded por la enmienda D11
+de 020-001, que el comprobador de versión de 020-002 ahora también obedece: el
+paso 2 (registro de activación) **no** es un origen de agentes para OpenCode, y
+el paso 3 es `$XDG_CONFIG_HOME/opencode/agents` —absoluto y no vacío; gana un id
+repetido— seguido de `$HOME/.config/opencode/agents`, deduplicado por ruta
+resuelta. La frase que niega que el fallback global cambie a `XDG_CONFIG_HOME`
+describe el alcance de esa unidad, no la regla vigente.

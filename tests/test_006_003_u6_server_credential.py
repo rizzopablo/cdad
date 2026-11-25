@@ -72,6 +72,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import unittest
 from pathlib import Path
@@ -179,9 +180,15 @@ class ServerCredentialCase(Pd600T1Case):
         strips the host credential variables."""
         home = Path(self._tmp) / "home"
         home.mkdir(parents=True, exist_ok=True)
+        # PC-15 requires an installed agent body before the credential
+        # preflight. Seed only the captured, test-owned installation.
+        installed = Path(__file__).parent / "fixtures" / "installed-agents"
+        agents = config_home / "opencode" / "agents"
+        shutil.copytree(installed, agents, dirs_exist_ok=True)
         overrides = {
             "XDG_CONFIG_HOME": str(config_home),
             "HOME": str(home),
+            "CDAD_OPENCODE_AGENTS_DIR": str(agents),
         }
         if env_overrides:
             overrides.update(env_overrides)

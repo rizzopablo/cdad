@@ -2,7 +2,7 @@
 
 - **Estado:** Aceptado.
 - **Fecha:** 2026-11-19.
-- **Decisor:** <owner>, aprobador de `020-001-versioned-layout-local-execution`.
+- **Decisor:** Pablo, aprobador de `020-001-versioned-layout-local-execution`.
 - **Confianza:** Alta sobre la decisión; no acredita instalación ni publicación.
 - **Origen:** `docs/specs/020-001-versioned-layout-local-execution/{spec.md,review.md}`.
 

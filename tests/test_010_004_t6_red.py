@@ -129,7 +129,7 @@ class T6Project:
                 {
                     "feature": FEATURE_ID,
                     "stage": "specification",
-                    "approved_by": "<owner>",
+                    "approved_by": "Pablo",
                     "approved_at": "2026-10-20T00:00:00Z",
                     "contract_path": CONTRACT_PATH,
                     "contract_sha256": hashlib.sha256(
@@ -137,7 +137,7 @@ class T6Project:
                     ).hexdigest(),
                 }
             ],
-            "approver": "<owner>",
+            "approver": "Pablo",
             "last_updated": "2026-10-20T00:00:00Z",
             "execution": None,
             "active_packet": None,

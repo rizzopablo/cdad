@@ -119,7 +119,7 @@ STATE_FILE = "docs/.cdad-state.json"
 PLAN_FILE = f"docs/epics/{EPIC_ID}/plan.md"
 SPEC_FILE = f"docs/specs/{FEATURE_ID}/spec.md"
 
-APPROVER = "<owner>"
+APPROVER = "Pablo"
 ARCHITECT_OBJECTIVE = "005-001 T4 PD-17: discovery del architect sin spec aprobada"
 WRITER_OBJECTIVE = "005-001 T4 PD-17: red del test-writer tras la aprobación pineada"
 REASON = "spec re-aprobada despues de editar el contrato del paquete P1"
@@ -701,7 +701,7 @@ class T4Decisive(unittest.TestCase):
             read_state(root)["stage_history"][-1]["contract_sha256"],
             SPEC_SHA256,
             msg="S5a (fixture): el pin sigue en los bytes aprobados; "
-                "<owner>/orquestador registra aprobaciones, no el CLI (INV-2)")
+                "Pablo/orquestador registra aprobaciones, no el CLI (INV-2)")
 
         # (b) PD-16: resume de un paquete obsoleto → marcador + acción.
         before = tree_snapshot(root)

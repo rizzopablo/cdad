@@ -88,6 +88,7 @@ from pathlib import Path
 
 import pytest
 
+from _020_001_support import append_agent_rule
 from test_007_002_dispatch_recovery import (
     CONTINUITY_CLI,
     FEATURE_ID,
@@ -185,16 +186,6 @@ def _assert_withdraw_surface(fx: _RecoveryProject) -> None:
         f"ayuda): {proc.stdout!r}")
 
 
-def _assert_republish_surface(fx: _RecoveryProject) -> None:
-    """Guarda RED: el verbo `republish-agents` debe existir."""
-    proc = fx.run_packet("republish-agents", "-h")
-    assert proc.returncode == 0, (
-        "guarda RED 007-006: `republish-agents -h` debe responder rc=0 antes "
-        "de probar la republicación; visto rc="
-        f"{proc.returncode} (hoy el verbo es `invalid choice`): "
-        f"{proc.stdout!r} {proc.stderr!r}")
-
-
 def _withdraw(fx: _RecoveryProject, *extra: str, packet_id: str | None = None,
               note: str | None = WITHDRAW_NOTE) -> subprocess.CompletedProcess:
     args = [
@@ -210,10 +201,6 @@ def _withdraw_with_flag(fx: _RecoveryProject, flag: str,
                         value: str | None) -> subprocess.CompletedProcess:
     extra = [item for item in (flag, value) if item is not None]
     return _withdraw(fx, *extra)
-
-
-def _republish(fx: _RecoveryProject) -> subprocess.CompletedProcess:
-    return fx.run_packet("republish-agents", "--project-root", str(fx.root))
 
 
 def _restore_prepared(fx: _RecoveryProject) -> None:
@@ -680,119 +667,6 @@ def _effect_case_disposition_unverifiable(fx: _RecoveryProject):
 
 
 # ------------------------------------------------- fábricas PC-10
-
-
-def _guard_case_missing_source(fx: _DriftProject):
-    fx.agents_source = fx.base / "missing-agents-dir"
-    return (lambda: _republish(fx)), re.compile(
-        r"(?i)source|fuente|agents|origin|instal")
-
-
-def _guard_case_policy_illegible(fx: _DriftProject):
-    (fx.root / "docs" / "cdad-policy.json").write_bytes(b"{broken")
-    return (lambda: _republish(fx)), re.compile(r"(?i)policy|pol[íi]tica")
-
-
-def _guard_case_policy_mismatch(fx: _DriftProject):
-    policy = fx.root / "docs" / "cdad-policy.json"
-    policy.write_bytes(policy.read_bytes() + b"\n")
-    return (lambda: _republish(fx)), re.compile(
-        r"(?i)policy|pol[íi]tica|sha|aceptada|accepted")
-
-
-def _guard_case_context_unreadable(fx: _DriftProject):
-    fx.execution_context_path().write_bytes(b"{broken")
-    return (lambda: _republish(fx)), re.compile(
-        r"(?i)context|contexto|execution|ejecuci")
-
-
-def _guard_case_hand_modified_derived(fx: _DriftProject):
-    derived = fx.root / DERIVED_DIR_REL / "cdad-scribe.md"
-    derived.write_text(
-        derived.read_text(encoding="utf-8") + "\n<!-- mano -->\n",
-        encoding="utf-8")
-    return (lambda: _republish(fx)), re.compile(
-        r"(?i)modified|modificad|hand|mano|local|diverg|edited")
-
-
-def _guard_case_destination_read_only(fx: _DriftProject):
-    (fx.install / "version.txt").write_text(VERSION_V2 + "\n", encoding="utf-8")
-    _mutate_source_agent(fx.install, "cdad-architect.md",
-                         b"<!-- fixture v2 source -->\n")
-    (fx.root / DERIVED_DIR_REL).chmod(0o555)
-
-    def call() -> subprocess.CompletedProcess:
-        proc = _republish(fx)
-        (fx.root / DERIVED_DIR_REL).chmod(0o755)  # árbol limpio para cleanup
-        return proc
-
-    return call, re.compile(
-        r"(?i)writ|escrib|denied|permiso|read-only|permission")
-
-
-def _guard_case_second_destination_directory(fx: _DriftProject):
-    """Transaccional (review-002): DOS agentes derivados a actualizar; el
-    destino del SEGUNDO (orden alfabético) se vuelve un DIRECTORIO — condición
-    real de filesystem que hace fallar el reemplazo DESPUÉS del primer
-    reemplazo. El rechazo debe dejar TODOS los destinos byte-idénticos al
-    estado anterior (sin conjunto parcial de derivados)."""
-    _mutate_source_agent(fx.install, "cdad-architect.md",
-                         b"<!-- fixture v2 source architect -->\n")
-    _mutate_source_agent(fx.install, "cdad-implementer.md",
-                         b"<!-- fixture v2 source implementer -->\n")
-    second = fx.root / DERIVED_DIR_REL / "cdad-implementer.md"
-    assert second.is_file(), (
-        "fixture: el destino del segundo derivado a actualizar existe")
-    second.unlink()
-    second.mkdir()
-    return (lambda: _republish(fx)), re.compile(r"(?i)implementer")
-
-
-def _guard_case_manifest_destination_blocked(fx: _DriftProject):
-    """Transaccional (review-002): la ESCRITURA del manifiesto falla (su
-    `.tmp` está bloqueado por un directorio — condición real de fs, el
-    manifiesto previo sigue legible) → rc≠0 y todos los destinos, incluido el
-    manifiesto, byte-idénticos (sin conjunto parcial de derivados)."""
-    _mutate_source_agent(fx.install, "cdad-architect.md",
-                         b"<!-- fixture v2 source architect (manifest) -->\n")
-    blocked = fx.root / (MANIFEST_REL + ".tmp")
-    blocked.parent.mkdir(parents=True, exist_ok=True)
-    blocked.mkdir()
-    return (lambda: _republish(fx)), re.compile(
-        r"(?i)manifest|cdad-derived")
-
-
-# ------------------------------------------------- órdenes AJ4 (PC-12)
-
-
-def _run_order_republish_first(fx: _DriftProject) -> None:
-    """Ruta AJ4 1: republicar (sin retiro) y LUEGO retirar."""
-    republished = _republish(fx)
-    assert republished.returncode == 0, (
-        "PC-12/AJ4 (republicar primero): la republicación funciona SIN "
-        f"retirar: {republished.stdout!r} {republished.stderr!r}")
-    doc = _view(_installed_status(fx, fx.install),
-                "PC-12/AJ4 republicar primero")
-    assert doc["packet"]["status"] == "prepared", (
-        "PC-12/AJ4 (republicar primero): el paquete sigue preparado tras "
-        f"republicar (la ruta 1 no retira): {doc['packet']!r}")
-    withdrawn = _withdraw(fx)
-    assert withdrawn.returncode == 0, (
-        f"PC-12/AJ4 (republicar primero): el retiro posterior: "
-        f"{withdrawn.stdout!r} {withdrawn.stderr!r}")
-
-
-def _run_order_withdraw_first(fx: _DriftProject) -> None:
-    """Ruta AJ4 2: retirar con DRIFT presente y LUEGO republicar."""
-    withdrawn = _withdraw(fx)
-    assert withdrawn.returncode == 0, (
-        "PC-12/AJ4 (retirar primero): el retiro funciona durante DRIFT "
-        f"(no exige coherencia de agentes): {withdrawn.stdout!r} "
-        f"{withdrawn.stderr!r}")
-    republished = _republish(fx)
-    assert republished.returncode == 0, (
-        "PC-12/AJ4 (retirar primero): republicar admite el paquete terminal "
-        f"y no opera sobre él: {republished.stdout!r} {republished.stderr!r}")
 
 
 # ================================================================ PC-01
@@ -1269,174 +1143,13 @@ def test_withdraw_rejects_unrelated_transition_flags(
         f"visto: {(proc.stdout + proc.stderr)!r}")
 
 
-# ================================================================ PC-08
-
-
-def test_republish_agents_repairs_project_drift_without_cycle_changes(
-        tmp_path: Path) -> None:
-    """PC-08 (+cierre de PC-10): con paquete activo y DRIFT exclusivo de
-    `project`, `republish-agents` republica derivados y manifiesto desde la
-    fuente instalada, retira el nombre administrado obsoleto, conserva el
-    archivo ajeno, y NO cambia estado, paquetes, política ni continuidad; el
-    verificador deja de informar DRIFT de proyecto."""
-    install = _simulated_install(tmp_path, "install", version=VERSION_V1)
-    fx = _DriftProject(tmp_path / "proj-base", install=install)
-    foreign = fx.root / DERIVED_DIR_REL / FOREIGN_AGENT
-    foreign.write_bytes(b"# agente ajeno del proyecto (fixture)\n")
-    assert foreign.is_file(), "fixture: archivo ajeno preexistente"
-
-    # DRIFT exclusivo de project: la instalación sube de versión in situ.
-    (install / "version.txt").write_text(VERSION_V2 + "\n", encoding="utf-8")
-    _mutate_source_agent(install, "cdad-orchestrator.md",
-                         b"<!-- fixture v2 source -->\n")
-    _retire_source_agent(install, "cdad-scribe-odoo.md")
-    doc = _view(_installed_status(fx, install), "PC-08 fixture")
-    assert doc["version"]["verdict"] == "DRIFT", (
-        "fixture PC-08: la instalación v2 debe reportar DRIFT; "
-        f"visto {doc['version']!r}")
-    assert doc["version"].get("divergent_legs") == ["project"], (
-        "fixture PC-08: la única pata divergente debe ser `project`; "
-        f"visto {doc['version'].get('divergent_legs')!r}")
-
-    state_before = fx.state_bytes()
-    policy_before = (fx.root / "docs" / "cdad-policy.json").read_bytes()
-    packets_before = _packets_snapshot(fx)
-    continuity_before = _continuity_snapshot(fx)
-
-    _assert_republish_surface(fx)
-    proc = _republish(fx)
-    assert proc.returncode == 0, (
-        f"PC-08: `republish-agents` debe publicar los derivados (rc=0): "
-        f"{proc.stdout!r} {proc.stderr!r}")
-
-    orchestrator = fx.root / DERIVED_DIR_REL / "cdad-orchestrator.md"
-    assert "fixture v2 source" in orchestrator.read_text(encoding="utf-8"), (
-        "PC-08: el derivado se re-deriva de la fuente instalada v2")
-    manifest = _manifest_doc(fx)
-    assert manifest.get("source_version") == VERSION_V2, (
-        "PC-08: el manifiesto registra la versión instalada v2; "
-        f"visto {manifest.get('source_version')!r}")
-    assert manifest.get("source_dir") == str(fx.agents_source), (
-        "PC-08: el manifiesto apunta a la fuente resuelta; "
-        f"visto {manifest.get('source_dir')!r}")
-    derived_after = _derived_snapshot(fx)
-    assert "cdad-scribe-odoo.md" not in derived_after, (
-        "PC-10: el nombre administrado obsoleto se retira; publicados: "
-        f"{sorted(derived_after)}")
-    assert foreign.read_bytes() == b"# agente ajeno del proyecto (fixture)\n", (
-        "PC-10/I2: el archivo ajeno se conserva byte a byte")
-
-    assert fx.state_bytes() == state_before, (
-        "PC-08/I5: el estado del ciclo queda byte a byte idéntico")
-    assert (fx.root / "docs" / "cdad-policy.json").read_bytes() == policy_before, (
-        "PC-08/I5: la política queda byte a byte idéntica")
-    assert _packets_snapshot(fx) == packets_before, (
-        "PC-08/I5: los paquetes quedan byte a byte idénticos")
-    assert _continuity_snapshot(fx) == continuity_before, (
-        "PC-08/I5: la continuidad queda byte a byte idéntica")
-
-    doc = _view(_installed_status(fx, install), "PC-08 verificación")
-    assert doc["version"]["verdict"] == "COHERENT", (
-        "PC-08: con las otras patas coherentes, el verificador deja de "
-        f"informar DRIFT de proyecto tras republicar: {doc['version']!r}")
-
-
-# ================================================================ PC-09
-
-
-def test_republish_agents_inherits_installed_model_and_is_idempotent(
-        tmp_path: Path) -> None:
-    """PC-09: el `model:` instalado se conserva literalmente (y su ausencia
-    permanece ausente) tras republicar; una segunda ejecución no reescribe
-    archivos (bytes ya coincidentes → éxito sin reescritura)."""
-    install = _simulated_install(tmp_path, "install", version=VERSION_V1)
-    _with_custom_model(install, "cdad-test-writer.md", "my-custom-model-x9")
-    fx = _DriftProject(tmp_path / "proj-base", install=install)
-    writer_published = fx.root / DERIVED_DIR_REL / "cdad-test-writer.md"
-    orchestrator_published = fx.root / DERIVED_DIR_REL / "cdad-orchestrator.md"
-    assert writer_published.is_file() and orchestrator_published.is_file(), (
-        "fixture PC-09: los derivados del prepare inicial existen")
-
-    (install / "version.txt").write_text(VERSION_V2 + "\n", encoding="utf-8")
-    _mutate_source_agent(install, "cdad-test-writer.md",
-                         b"<!-- fixture v2 source (model unchanged) -->\n")
-    _assert_republish_surface(fx)
-    proc = _republish(fx)
-    assert proc.returncode == 0, (
-        f"PC-09: republicar tras la instalación v2 (rc=0): {proc.stdout!r} "
-        f"{proc.stderr!r}")
-    assert _model_line(writer_published) == ["model: my-custom-model-x9"], (
-        "PC-09/I6: el `model:` instalado se conserva LITERALMENTE en el "
-        f"derivado; visto {_model_line(writer_published)!r}")
-    assert _model_line(orchestrator_published) == [], (
-        "PC-09/I6: la AUSENCIA de modelo en la fuente permanece ausente en "
-        f"el derivado; visto {_model_line(orchestrator_published)!r}")
-
-    settled = _derived_snapshot(fx)
-    mtimes = _derived_mtimes(fx)
-    again = _republish(fx)
-    assert again.returncode == 0, (
-        f"PC-09: la segunda republicación tiene éxito (rc=0): "
-        f"{again.stdout!r} {again.stderr!r}")
-    assert _derived_snapshot(fx) == settled, (
-        "PC-09/I4: la segunda ejecución no cambia bytes")
-    assert _derived_mtimes(fx) == mtimes, (
-        "PC-09: la segunda ejecución no REESCRIBE destinos coincidentes "
-        f"(mtimes intactos); antes: {sorted(mtimes)}; después: "
-        f"{sorted(_derived_mtimes(fx))}")
-
-
-# ================================================================ PC-10
-
-
-@pytest.mark.parametrize(
-    "guard",
-    [_guard_case_missing_source, _guard_case_policy_illegible,
-     _guard_case_policy_mismatch, _guard_case_context_unreadable,
-     _guard_case_hand_modified_derived, _guard_case_destination_read_only,
-     _guard_case_second_destination_directory,
-     _guard_case_manifest_destination_blocked],
-    ids=["missing-source", "policy-illegible", "policy-mismatch",
-         "context-unreadable", "hand-modified-derived",
-         "destination-read-only", "second-destination-directory",
-         "manifest-write-failure"])
-def test_republish_agents_preserves_existing_derivation_guards(
-        tmp_path: Path, guard) -> None:
-    """PC-10: fuente/política/contexto inválidos y derivado modificado a mano
-    producen rechazo sin publicación parcial; la condición real de filesystem
-    (directorio de derivados de solo lectura) tampoco deja un conjunto
-    parcial de derivados."""
-    install = _simulated_install(tmp_path / "case", "install",
-                                 version=VERSION_V1)
-    fx = _DriftProject(tmp_path / "case" / "proj-base", install=install)
-    _assert_republish_surface(fx)
-    call, cause = guard(fx)
-    before = fx.tree()
-    proc = call()
-    assert proc.returncode != 0, (
-        f"PC-10 ({guard.__name__}): la guarda debe rechazar (rc≠0); "
-        f"rc={proc.returncode}: {proc.stdout!r} {proc.stderr!r}")
-    assert fx.tree() == before, (
-        f"PC-10 ({guard.__name__}): sin publicación parcial — el árbol queda "
-        "byte a byte idéntico; cambios: "
-        f"{sorted(set(before) ^ set(fx.tree()))}")
-    text = proc.stdout + proc.stderr
-    assert cause.search(text), (
-        f"PC-10 ({guard.__name__}): el rechazo nombra la fuente/causa "
-        f"(patrón {cause.pattern!r}); visto: {text!r}")
-
-
 # ================================================================ PC-11
 
 
 def test_status_preserves_prepared_situation_and_exposes_independent_drift_resolution(
         tmp_path: Path) -> None:
-    """PC-11: la vista conserva su forma (`packet-prepared` /
-    `validate-packet` incluso con begin vigente y DRIFT); SOLO el DRIFT
-    exclusivo de `project` ofrece la resolución `republish-agents
-    --project-root ROOT`; otras patas no reciben esa promesa; tras retirar, el
-    paquete terminal no se propone como pendiente (`execution-active →
-    resume`)."""
+    """PC-11: conservar packet-prepared y validate-packet con begin vigente;
+    tras retirar, proponer execution-active → resume sin el paquete terminal."""
     install = _simulated_install(tmp_path / "drift", "install",
                                  version=VERSION_V1)
     fx = _DriftProject(tmp_path / "drift" / "proj-base", install=install)
@@ -1445,13 +1158,16 @@ def test_status_preserves_prepared_situation_and_exposes_independent_drift_resol
         "fixture PC-11: begin vigente")
     (install / "version.txt").write_text(VERSION_V2 + "\n", encoding="utf-8")
 
-    doc = _view(_installed_status(fx, install), "PC-11 (DRIFT project)")
+    assert (install / "version.txt").read_text(encoding="utf-8").strip() == VERSION_V2
+    other = _simulated_install(tmp_path / "drift", "other", version=VERSION_V1)
+    fx.agents_source = other / ".config/opencode/agents"
+    assert (other / "version.txt").read_text(encoding="utf-8").strip() == VERSION_V1
+    assert (fx.agents_source / "cdad-orchestrator.md").is_file()
+    doc = _view(_installed_status(fx, install), "PC-11 (instalación)")
     version_block = doc.get("version") or {}
-    assert version_block.get("verdict") == "DRIFT", (
-        f"fixture PC-11: DRIFT de la pata project; visto {version_block!r}")
-    assert version_block.get("divergent_legs") == ["project"], (
-        "fixture PC-11: pata exclusiva `project`; "
-        f"visto {version_block.get('divergent_legs')!r}")
+    assert version_block["verdict"] == "DRIFT", version_block
+    assert "resolution" not in version_block
+    assert doc["packet"]["id"] == fx.packet_id
     assert doc.get("situation") == "packet-prepared", (
         "PC-11: con paquete coherente prepared (begin vigente y DRIFT) la "
         f"situación se conserva: {doc.get('situation')!r}")
@@ -1459,34 +1175,6 @@ def test_status_preserves_prepared_situation_and_exposes_independent_drift_resol
     assert operation.get("verb") == "validate-packet", (
         "PC-11: la operación propuesta se conserva (`validate-packet`): "
         f"{operation!r}")
-    resolution = version_block.get("resolution")
-    assert isinstance(resolution, str) and re.search(
-        r"republish-agents", resolution), (
-        "PC-11: con DRIFT exclusivo de `project` la resolución indica "
-        f"`republish-agents`; visto {resolution!r}")
-    assert "--project-root" in resolution, (
-        "PC-11: la resolución nombra la forma completa con `--project-root`: "
-        f"{resolution!r}")
-
-    # Control: una pata que NO es project no recibe la promesa.
-    other = _simulated_install(tmp_path / "drift", "other-install",
-                               version=VERSION_V0)
-    foreign_manifest = _manifest_doc(fx)
-    foreign_manifest["source_dir"] = str(
-        other / ".config" / "opencode" / "agents")
-    foreign_manifest["source_version"] = VERSION_V2
-    _write_manifest_doc(fx, foreign_manifest)
-    doc = _view(_installed_status(fx, install), "PC-11 (DRIFT agents)")
-    version_block = doc.get("version") or {}
-    assert version_block.get("verdict") == "DRIFT", (
-        f"fixture PC-11: DRIFT de la pata agents; visto {version_block!r}")
-    assert version_block.get("divergent_legs") != ["project"], (
-        "fixture PC-11: la pata divergente NO es project; "
-        f"visto {version_block.get('divergent_legs')!r}")
-    assert not re.search(r"republish-agents", json.dumps(version_block)), (
-        "PC-11: otra divergencia no recibe la promesa de `republish-agents`; "
-        f"visto {version_block!r}")
-
     # Tras retirar: el paquete terminal no se propone como pendiente.
     plain = _RecoveryProject(tmp_path / "retirado")
     _assert_withdraw_surface(plain)
@@ -1511,8 +1199,7 @@ def test_status_preserves_prepared_situation_and_exposes_independent_drift_resol
 def test_withdraw_and_republish_respect_suspended_units(tmp_path: Path) -> None:
     """AJ1 (PC consolidada 7): con la unidad suspendida (007-007/A2), el
     retiro y su replay NO operan sobre su paquete (rc=1 sin cambios);
-    `republish-agents` sin binding activo rechaza; `suspended_units` queda
-    íntegro y `status` muestra sólo alternativas elegibles."""
+    `suspended_units` queda íntegro y `status` muestra sólo alternativas elegibles."""
     fx = _RecoveryProject(tmp_path)
     _assert_withdraw_surface(fx)
     suspended = _suspend(fx)
@@ -1539,13 +1226,6 @@ def test_withdraw_and_republish_respect_suspended_units(tmp_path: Path) -> None:
     assert fx.tree() == before, (
         "AJ1: el replay con unidad suspendida tampoco modifica nada")
 
-    republished = _republish(fx)
-    assert republished.returncode != 0, (
-        "AJ1: sin binding activo verificable, republicar rechaza: "
-        f"{republished.stdout!r} {republished.stderr!r}")
-    assert fx.tree() == before, (
-        "AJ1: la republicación rechazada no modifica nada")
-
     doc = _view(fx.status(), "AJ1 status")
     assert doc.get("situation") == "units-suspended", (
         f"AJ1: la vista sigue en reposo suspendido: {doc.get('situation')!r}")
@@ -1560,21 +1240,15 @@ def test_withdraw_and_republish_respect_suspended_units(tmp_path: Path) -> None:
 # ================================================================ PC-12
 
 
-@pytest.mark.parametrize(
-    "run_order",
-    [_run_order_republish_first, _run_order_withdraw_first],
-    ids=["republish-then-withdraw", "withdraw-then-republish"])
 def test_prepared_begin_and_project_drift_recovery_both_orders(
-        tmp_path: Path, run_order) -> None:
+        tmp_path: Path) -> None:
     """PC-12/AJ4 (identidad genérica): paquete `prepared` + `begin` vigente +
-    DRIFT exclusivo de `project`; las dos rutas independientes y su
-    composición en AMBOS órdenes; tras ambas operaciones la cadena es
-    trazable y un `prepare` nuevo es exitoso."""
-    base = tmp_path / run_order.__name__.replace("_run_order_", "")
+    desacuerdo de instalación; el retiro conserva la cadena y permite
+    un `prepare` nuevo."""
+    base = tmp_path / "withdraw-during-drift"
     install = _simulated_install(base, "install", version=VERSION_V1)
     fx = _DriftProject(base / "proj-base", install=install)
     _assert_withdraw_surface(fx)
-    _assert_republish_surface(fx)
     _write_evidence_file(fx)
     begun = _begin(fx, "fixture integrado 007-006", evidence=BEGIN_EVIDENCE)
     assert begun.returncode == 0, (
@@ -1587,7 +1261,12 @@ def test_prepared_begin_and_project_drift_recovery_both_orders(
     _mutate_source_agent(install, "cdad-orchestrator.md",
                          b"<!-- fixture v2 source -->\n")
 
-    run_order(fx)
+    other = _simulated_install(base, "other-install", version=VERSION_V1)
+    fx.agents_source = other / ".config" / "opencode" / "agents"
+    doc = _view(_installed_status(fx, install), "PC-12 desacuerdo instalado")
+    assert doc["version"]["verdict"] == "DRIFT", doc["version"]
+    withdrawn = _withdraw(fx)
+    assert withdrawn.returncode == 0, (withdrawn.stdout, withdrawn.stderr)
 
     head = _head_doc(fx)
     withdraw_sha = head.get("body_sha256")
@@ -1602,13 +1281,13 @@ def test_prepared_begin_and_project_drift_recovery_both_orders(
     assert withdraw_body.get("evidence") == BEGIN_EVIDENCE, (
         "PC-12/AJ2: la evidencia del begin se conserva en el checkpoint")
     assert _bodies_of(fx) == {f"{begin_sha}.json", f"{withdraw_sha}.json"}, (
-        f"PC-12/I5: la republicación no agregó cuerpos; hay: "
+        f"PC-12/I5: el retiro no agregó cuerpos extra; hay: "
         f"{sorted(_bodies_of(fx))}")
     assert _packet_files(fx) == packet_before, (
-        "PC-12/I2: los bytes del paquete se conservan en ambas operaciones")
+        "PC-12/I2: los bytes del paquete se conservan durante el retiro")
     doc = _view(_installed_status(fx, install), "PC-12 verificación")
-    assert doc["version"]["verdict"] == "COHERENT", (
-        "PC-12: tras ambas operaciones el DRIFT de proyecto quedó reparado: "
+    assert doc["version"]["verdict"] == "DRIFT", (
+        "PC-12: el desacuerdo instalado persiste tras retirar: "
         f"{doc['version']!r}")
     assert entries(_state(fx))[-1].get("transition") == "withdraw", (
         "PC-12: el historial registra el retiro: "
@@ -1616,7 +1295,7 @@ def test_prepared_begin_and_project_drift_recovery_both_orders(
 
     freed = fx.prepare()
     assert freed.returncode == 0, (
-        f"PC-12: el `prepare` nuevo tras ambas operaciones es exitoso: "
+        f"PC-12: el `prepare` nuevo tras retirar es exitoso: "
         f"{freed.stdout!r} {freed.stderr!r}")
     active = (_state(fx).get("active_packet") or {})
     assert active.get("id") not in (None, original_packet), (

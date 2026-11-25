@@ -366,11 +366,15 @@ class U8WalkCase(ServerCredentialCase, ProductCopyMixin):
         `XDG_CONFIG_HOME`/`HOME` are the walk's own directories, so the adapter
         reads the config the installer produced and never the host's (§2.2).
         """
+        agents = Path(self._tmp) / "installed-agents"
+        shutil.copytree(Path(__file__).parent / "fixtures" / "installed-agents",
+                        agents, dirs_exist_ok=True)
         return self.dispatch(
             fake,
             env_overrides={
                 "XDG_CONFIG_HOME": str(walk["xdg"]),
                 "HOME": str(walk["home"]),
+                "CDAD_OPENCODE_AGENTS_DIR": str(agents),
             },
             cwd=self.root,
         )

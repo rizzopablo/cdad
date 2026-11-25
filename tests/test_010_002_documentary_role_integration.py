@@ -80,8 +80,11 @@ Aislamiento (``tests/conftest.py``)
 -----------------------------------
 Se usa la raíz descartable por test del conftest (``HOME``/XDG/temporales) y se
 retiran los overrides heredados. La instalación usa ``CDAD_INSTALL_ROOT``
-propio y ``CDAD_SKILL_EXTRA_DIRS=""``; el HOME real no se toca. La única
-variable que este módulo fija **en el proceso hijo** es
+propio y ``CDAD_SKILL_EXTRA_DIRS=""``; el HOME real no se toca. Las variantes
+de ``stack`` se instalan copiando el agente congelado de
+``tests/fixtures/installed-agents/`` bajo el nombre sufijado en la vista global
+de agentes del HOME aislado (D11), nunca en ``.opencode/agents/`` (retirado por
+D4). La única variable que este módulo fija **en el proceso hijo** es
 ``CDAD_OPENCODE_AGENTS_DIR``, apuntada al destino **instalado** del propio
 ``CDAD_INSTALL_ROOT`` para resolver el agente en la superficie instalada.
 
@@ -2542,6 +2545,47 @@ class TestDistribution(_ProductCase):
 CANONICAL_PACKETS = Path(".cdad-execution") / "packets"
 STACK_ABSENT = object()  # centinela: la clave `stack` no existe (D3)
 
+# Copias congeladas de los 11 agentes instalados (G-2 de 020-001). Bajo
+# D10/D11 la fuente de ids y reglas es el directorio global de agentes del
+# runtime: el fixture siembra desde aquí (nunca desde `agents/`, fuera del read
+# scope del rol) y crea las variantes de stack copiando el agente canónico bajo
+# el nombre sufijado.
+FROZEN_INSTALLED_AGENTS = REPO_ROOT / "tests" / "fixtures" / "installed-agents"
+
+
+def installed_agents_dirs() -> tuple[Path, ...]:
+    """La vista global de agentes del runtime bajo el aislamiento vigente (D11):
+    `$XDG_CONFIG_HOME/opencode/agents` primero y `$HOME/.config/opencode/agents`."""
+    directories = [Path(os.environ["HOME"]) / ".config" / "opencode" / "agents"]
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    if xdg:
+        directories.insert(0, Path(xdg) / "opencode" / "agents")
+    return tuple(directories)
+
+
+def install_fixture_agent(agent_id: str, role: str) -> None:
+    """Instala `agent_id` en la vista global del fixture (D10/D11).
+
+    Copia byte a byte el agente congelado `cdad-<role>.md` bajo el id pedido
+    (p. ej. `cdad-scribe.md` → `cdad-scribe-brofo-4lyx.md`): el modelo nuevo
+    exige fuente instalada para todo id declarado (F1) y el adaptador acepta la
+    variante por ese archivo, sin copias en `.opencode/agents/` (retiradas).
+    """
+    source = FROZEN_INSTALLED_AGENTS / f"cdad-{role}.md"
+    if not source.is_file():
+        raise AssertionError(
+            "fixture precondition: falta el agente congelado %s" % source)
+    for directory in installed_agents_dirs():
+        directory.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, directory / f"{agent_id}.md")
+
+
+def derived_agent_id(role: str, stack: object, *, absent: bool = False) -> str:
+    """Derivación canónica de D3 (uso de fixture: saber qué id instalar)."""
+    if absent or stack is None or stack == "":
+        return f"cdad-{role}"
+    return f"cdad-{role}-{stack}"
+
 OBSERVATION = {
     "runtime": "opencode",
     "model_configured": "glm-5.3-flash",
@@ -2601,7 +2645,20 @@ class AgentBindingCase(unittest.TestCase):
         del argv[index : index + 2]
         return argv
 
+    def declared_agent(self, project: PrepareProject) -> str:
+        """El agente que deriva el stack vigente del proyecto (D3)."""
+        state = json.loads(project.state_path.read_text(encoding="utf-8"))
+        return derived_agent_id(
+            project.role, state.get("stack"), absent="stack" not in state)
+
+    def install_declared_agent(self, project: PrepareProject) -> str:
+        """Instala el agente derivado en la vista global del fixture."""
+        agent = self.declared_agent(project)
+        install_fixture_agent(agent, project.role)
+        return agent
+
     def publish(self, project: PrepareProject) -> tuple[str, Path]:
+        self.install_declared_agent(project)
         result = run_prepare(PACKET_CLI, *self.prepare_argv(project))
         self.assertEqual(
             result.returncode,
@@ -2744,6 +2801,7 @@ class AgentBindingCase(unittest.TestCase):
         )
 
     def replace(self, project: PrepareProject, packet_id: str):
+        self.install_declared_agent(project)
         return run_cli_bytes(
             PACKET_CLI,
             "prepare",

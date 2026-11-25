@@ -139,3 +139,24 @@ con incoherencia; y con un paquete `prepared` la ruta nombra la **acción natura
   es la entrada al proceso y en qué superficies vive**.
 - **Límite honesto:** AC-6 es **parcial y declarado** (una sonda por variante); el lado Claude Code se midió con
   **conteo propio** sobre el transcript (sin adaptador CC del medidor; D-3/D-4 de 005-004).
+
+
+## Enmienda 020-002 (2026-11-22) — la entrada se conserva; la resolución prometida se acota
+
+La decisión de este ADR —entrar por la vista compacta `status` en las dos skills
+y en el prompt del orquestador, con el state completo como ampliación
+condicional— **no cambia**. Cambian dos cosas que la vista afirmaba:
+
+- **La resolución prometida se acota.** Con el verbo de republicación retirado y
+  la pata `project` eliminada (020-002 PC-1/PC-5), una divergencia de versión ya
+  no tiene resolución ofrecida: la vista nombra la pata divergente y la causa,
+  con la evidencia que la sostiene, y no promete una reparación. El principio de
+  §«un `DRIFT` sin acción concreta empuja a investigar versiones y manifiestos»
+  se cumple ahora por la otra vía: no hay manifiesto de proyecto que investigar.
+- **RD-a se retira para OpenCode.** El riesgo de arrancar con el «derivado
+  viejo» tras un despliegue presuponía copias derivadas en el proyecto; OpenCode
+  ya no las tiene y carga los agentes instalados. La forma Claude Code, que
+  conserva sus `.claude/agents`, queda donde 005-004 la declara.
+
+El contexto y la evidencia de este ADR se conservan como están: describen el
+gasto medido antes de la decisión, no la regla vigente.

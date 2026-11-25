@@ -127,11 +127,11 @@ La forma de esos registros no se convierte en una nueva interfaz del producto.
 Comandos de validación ejecutados, desde la raíz del proyecto:
 
 ```sh
-python3 ~/.agents/skills/cdad-cycle/scripts/cdad_packet.py validate-request --project-root . --request .cdad/packets/019-001-discovery-dialogue-contract-architect-draft-003/REQUEST.json
+python3 /home/<user>/.agents/skills/cdad-cycle/scripts/cdad_packet.py validate-request --project-root . --request .cdad/packets/019-001-discovery-dialogue-contract-architect-draft-003/REQUEST.json
 
-python3 ~/.agents/skills/cdad-cycle/scripts/cdad_packet.py validate-packet --project-root . --request .cdad/packets/019-001-discovery-dialogue-contract-architect-draft-003/REQUEST.json --packet .cdad/packets/019-001-discovery-dialogue-contract-architect-draft-003/PACKET.md
+python3 /home/<user>/.agents/skills/cdad-cycle/scripts/cdad_packet.py validate-packet --project-root . --request .cdad/packets/019-001-discovery-dialogue-contract-architect-draft-003/REQUEST.json --packet .cdad/packets/019-001-discovery-dialogue-contract-architect-draft-003/PACKET.md
 
-python3 ~/.agents/skills/cdad-cycle/scripts/cdad_packet.py render --project-root . --request .cdad/packets/019-001-discovery-dialogue-contract-architect-draft-003/REQUEST.json --route C
+python3 /home/<user>/.agents/skills/cdad-cycle/scripts/cdad_packet.py render --project-root . --request .cdad/packets/019-001-discovery-dialogue-contract-architect-draft-003/REQUEST.json --route C
 
 git rev-parse HEAD
 python3 --version

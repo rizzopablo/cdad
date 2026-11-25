@@ -58,7 +58,7 @@ También se ejecutó exactamente:
 
 ```bash
 python3 -B scripts/cdad_packet.py validate-request \
-  --project-root <repo> \
+  --project-root /home/<user>/clawd/projects/cdad/cdad \
   --execution-context .cdad/executions/exec-010-000-continuity-relative-root-001/execution.json \
   --request .cdad/packets/010-000-continuity-relative-root-architect-discovery-002/REQUEST.json
 ```

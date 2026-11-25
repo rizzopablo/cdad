@@ -43,7 +43,7 @@ Mapeo test ↔ hallazgo (uno por hallazgo):
         validaciones, `begin`, despachar), sin obligar a leer
         `project-execution.md` ni el código del CLI.
 - B2  → UNA comprobación única de versión: una sola cosa que correr que diga
-        si proyecto/agentes/CLI son la misma versión; NO una comparación
+        si agentes/CLI/claude-code son coherentes; NO una comparación
         manual con diffs (la medición real: ~6 de 9,7 min, evidence
         `docs/epics/epic-005-real-operation/evidence/005-006-attempt-2.md`).
 - C   → el texto manda conservar las convenciones y el nombrado PROPIOS del
@@ -253,21 +253,20 @@ def test_hallazgo_b1_concrete_start_command_sequence():
 
 # ---------------------------------------------------------------------------
 # Hallazgo B2 — UNA comprobación única de versión: una sola cosa que correr
-# que diga si proyecto/agentes/CLI son la misma versión. No una comparación
+# que diga si agentes/CLI/claude-code son coherentes (020-002 PC-5, PC-11).
+# Sin este test, el usuario podría recibir una guía sin una comprobación única
+# de los actores vigentes o con una comparación manual de versiones.
+# No una comparación
 # manual (hoy a mano con diffs, evidence attempt-2).
 # ---------------------------------------------------------------------------
 
 B2_VERSION_WORD = re.compile(
     r"(?i)\bversi[oó]n(?:es)?\b|\bversion\b|\bversiones\b"
 )
-B2_TRI_PROJECT = re.compile(r"(?i)\b(?:proyecto|project)\b")
+B2_TRI_CLAUDE_CODE = re.compile(r"(?i)\bclaude[- ]code\b")
 B2_TRI_AGENTS = re.compile(r"(?i)\bagentes?\b|\bagents?\b")
-B2_TRI_CLI = re.compile(r"(?i)\bcli\b|cdad_[a-z_]+\.py")
-B2_COHERENCE = re.compile(
-    r"(?i)(?:misma\s+versi[oó]n|versiones?\s+coincid\w*|coherente?s?\s+de\s+"
-    r"versi[oó]n|coherencia\s+de\s+versi[oó]n|same\s+version|version\s+"
-    r"coherence|coincide?s?\s+la\s+versi[oó]n|versi[oó]n\s+coincid\w*)"
-)
+B2_TRI_CLI = re.compile(r"(?i)\bcli\b")
+B2_COMMAND = re.compile(r"`([^`\n]*cdad-version-check\.py[^`\n]*)`")
 B2_MANUAL = re.compile(
     r"(?i)(?:a\s+mano|manualmente|manually|by\s+hand|con\s+dif ?f|con\s+diff)"
 )
@@ -290,56 +289,38 @@ def test_hallazgo_b2_single_version_check_not_manual_diff():
     text = PSTART.read_text(encoding="utf-8")
     lines = text.splitlines()
 
-    # (1) Comprobación designada: hay un punto donde versión + coherencia
-    #     proyecto/agentes/CLI (los tres actores, no solo uno) y una forma de
-    #     comando concreta (cosa que correr).
-    anchors = []
-    for i, line in enumerate(lines):
-        window = _window_neigh(text, i, 3)
-        if B2_VERSION_WORD.search(line) and B2_COHERENCE.search(window):
-            window_ok = (
-                B2_TRI_PROJECT.search(window)
-                and B2_TRI_AGENTS.search(window)
-                and B2_TRI_CLI.search(window)
-            )
-            anchors.append((i, window_ok, line))
-    assert anchors and any(ok for _, ok, _ in anchors), (
-        "HALLAZGO B2 (1) violado: project-start.md no declara UNA "
-        "comprobación de versión que diga si PROYECTO/AGENTES/CLI son la "
-        "misma versión (los tres actores juntos); hoy no existe una cosa "
-        "única que correr ni una comparación manual codificada"
-    )
-
-    # (2) La comprobación designada es UNA sola cosa que correr: en los
-    #     anclajes validados hay exactamente UNA forma de comando distinta
-    #     (una única interpretación canónica).
-    anchored_forms = set()
-    for i, ok, _ in anchors:
-        if not ok:
-            continue
-        window = _window_neigh(text, i, 3)
-        for span in re.findall(r"`([^`\n]{1,140})`", window):
-            if not B2_VERSION_WORD.search(span):
-                continue
-            if not re.search(r"--|\.py|/", span):
-                continue
-            anchored_forms.add(re.sub(r"\s+", " ", span).strip())
+    # (1) La comprobación designada es una sola forma de comando distinta.
+    hits = [(i, match.group(1)) for i, line in enumerate(lines)
+            for match in B2_COMMAND.finditer(line)]
+    anchored_forms = {re.sub(r"\s+", " ", span).strip() for _, span in hits}
     assert anchored_forms, (
         "HALLAZGO B2 (2) violado: la comprobación de versión declarada no "
         "viene acompañada de UNA cosa que correr (ningún comando concreto "
-        "junto a la coherencia proyecto/agentes/CLI)"
+        "junto a la coherencia agentes/CLI/claude-code)"
     )
     assert len(anchored_forms) == 1, (
         "HALLAZGO B2 violado: la comprobación de versión NO es única — hay "
         f"{len(anchored_forms)} formas distintas de comprobarla: "
         f"{sorted(anchored_forms)}; debe ser UNA sola cosa que correr que "
-        "diga si proyecto/agentes/CLI son la misma versión"
+        "diga si agentes/CLI/claude-code son coherentes"
     )
+
+    # (2) Los tres actores deben nombrarse junto al comando, sin exigir una
+    # redacción particular para describir la coherencia.
+    windows = [_window_neigh(text, i, 15) for i, _ in hits]
+    assert any(
+        B2_TRI_CLAUDE_CODE.search(window)
+        and B2_TRI_AGENTS.search(window)
+        and B2_TRI_CLI.search(window)
+        for window in windows
+    ), "HALLAZGO B2 violado: faltan agentes, CLI o Claude Code junto al comando"
 
     # (3) No una comparación manual: ninguna instrucción de comparar/diff
     #     "a mano" en contexto de versión, sin negación que la prohíba.
     offenders = []
     for i, line in enumerate(lines):
+        if not any(abs(i - anchor) <= 15 for anchor, _ in hits):
+            continue
         window = _window_neigh(text, i, 1)
         if not B2_VERSION_WORD.search(window):
             continue

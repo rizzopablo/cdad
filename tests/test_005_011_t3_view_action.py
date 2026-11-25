@@ -137,6 +137,8 @@ class _Fixture:
         env = {k: v for k, v in os.environ.items() if not k.startswith("CDAD_")}
         env["HOME"] = str(self.home)  # NUNCA el HOME real
         env.pop("XDG_CONFIG_HOME", None)
+        if hasattr(self, "agents_source"):
+            env["CDAD_OPENCODE_AGENTS_DIR"] = str(self.agents_source)
         return env
 
     def run(self, argv: list[str], *, cli: Path = CLI,
@@ -180,6 +182,7 @@ class _Fixture:
         shutil.copytree(SKILLS_TREE, install / "skills", symlinks=True)
         agents = install / ".config" / "opencode" / "agents"
         agents.mkdir(parents=True, exist_ok=True)
+        (agents / "cdad-test-writer.md").write_text("# installed agent\n", encoding="utf-8")
         if version is not None:
             (install / "version.txt").write_text(
                 version + "\n", encoding="utf-8")
@@ -314,39 +317,6 @@ def _next_route(doc: dict) -> str:
 # ---------------------------------------------------------------- PD-4
 
 
-def test_pd4_project_leg_drift_names_leg_and_resolution(fx: _Fixture) -> None:
-    """PD-4/AC-4: ante un `DRIFT` con la pata `project` divergiendo (agentes
-    derivados del proyecto con la versión anterior a la instalación; `agents` y
-    `CLI` coincidentes entre sí) la vista NOMBRA la pata que diverge y dice
-    QUÉ LO RESUELVE: el próximo `prepare` republica los derivados del proyecto.
-
-    HOY la vista no nombra ninguna pata ni la resolución (sólo el veredicto y
-    su `rc`): las aserciones sobre la pata y la resolución fallan por
-    AssertionError."""
-    install = fx.simulated_install(version=INSTALL_VERSION, name="install")
-    fx.write_manifest(source_dir=install_agents(install),
-                      source_version=OLDER_VERSION)
-
-    doc = _status_doc(fx.status(cli=install_cli(install)))
-    block = _version_block(doc)
-    assert block["verdict"] == "DRIFT", (
-        "fixture: la pata `project` debe divergir de la instalación "
-        f"(derivados {OLDER_VERSION!r} vs {INSTALL_VERSION!r}); veredicto: "
-        f"{block['verdict']!r} — {block.get('cause')!r}"
-    )
-
-    assert _names_leg(block, "project"), (
-        "PD-4 violada: con un `DRIFT` de la pata `project` la vista no nombra "
-        "la pata que diverge (debe leerla del chequeo, no inferirla): "
-        f"version={block!r}"
-    )
-    assert _promises_prepare_resolution(block), (
-        "PD-4 violada: con la pata `project` divergiendo la vista no dice qué "
-        "lo resuelve (el próximo `prepare` republica los derivados del "
-        f"proyecto): version={block!r}"
-    )
-
-
 def test_pd4_non_project_leg_drift_names_leg_without_prepare_promise(
         fx: _Fixture) -> None:
     """PD-4/AC-4 borde: con una pata que NO es `project` divergiendo (`agents`
@@ -361,8 +331,7 @@ def test_pd4_non_project_leg_drift_names_leg_without_prepare_promise(
     other = fx.simulated_install(version=OTHER_VERSION, name="other-install")
     # La pata `project` coincide con la instalación (CLI); `agents` sale de otra
     # instalación y diverge.
-    fx.write_manifest(source_dir=install_agents(other),
-                      source_version=INSTALL_VERSION)
+    fx.agents_source = install_agents(other)
 
     doc = _status_doc(fx.status(cli=install_cli(install)))
     block = _version_block(doc)
@@ -376,6 +345,9 @@ def test_pd4_non_project_leg_drift_names_leg_without_prepare_promise(
         "PD-4 violada: con un `DRIFT` de la pata `agents` la vista no nombra la "
         f"pata que diverge: version={block!r}"
     )
+    assert "agents" in block.get("divergent_legs", []), block
+    assert "project" not in block.get("divergent_legs", []), block
+    assert "republish-agents" not in json.dumps(block).lower(), block
     assert not _promises_prepare_resolution(block), (
         "PD-4 violada: con una pata que NO es `project` la vista promete la "
         "resolución del `prepare` (inventa: esa resolución sólo está verificada "
@@ -393,38 +365,30 @@ def test_pd4_absence_is_distinguished_from_incoherence_without_resolution(
     cambian el veredicto y su `rc`), así que la aserción de discriminación
     falla por AssertionError; las ausencias sin resolución son los controles."""
     # UNKNOWN: instalación sin marcador, con manifiesto presente.
-    no_marker = fx.simulated_install(version=None, name="install-no-marker")
-    fx.write_manifest(source_dir=install_agents(no_marker),
-                      source_version=INSTALL_VERSION)
-    unknown = _version_block(_status_doc(fx.status(cli=install_cli(no_marker))))
-
-    # NO-PROJECT-AGENTS: instalación con marcador, sin manifiesto derivado.
     with_marker = fx.simulated_install(version=INSTALL_VERSION,
                                        name="install-with-marker")
-    fx.remove_manifest()
-    no_agents = _version_block(_status_doc(fx.status(cli=install_cli(with_marker))))
+    no_marker = fx.simulated_install(version=None, name="install-no-marker")
+    fx.agents_source = install_agents(no_marker)
+    unknown = _version_block(_status_doc(fx.status(cli=install_cli(with_marker))))
 
-    # INCOHERENCIA verificada: pata `project` divergiendo.
+    # INCOHERENCIA verificada: pata `agents` divergiendo, no la retirada.
     drift_install = fx.simulated_install(version=INSTALL_VERSION,
                                          name="install-drift")
-    fx.write_manifest(source_dir=install_agents(drift_install),
-                      source_version=OLDER_VERSION)
+    other_install = fx.simulated_install(version=OTHER_VERSION,
+                                         name="install-other")
+    fx.agents_source = install_agents(other_install)
     drift = _version_block(_status_doc(fx.status(cli=install_cli(drift_install))))
 
     assert unknown["verdict"] == "UNKNOWN", (
         f"fixture: sin marcador el veredicto debe ser UNKNOWN: {unknown!r}"
     )
-    assert no_agents["verdict"] == "NO-PROJECT-AGENTS", (
-        "fixture: sin derivados el veredicto debe ser NO-PROJECT-AGENTS: "
-        f"{no_agents!r}"
-    )
     assert drift["verdict"] == "DRIFT", (
-        f"fixture: con la pata `project` divergiendo el veredicto debe ser "
+        f"fixture: con la pata `agents` divergiendo el veredicto debe ser "
         f"DRIFT: {drift!r}"
     )
 
     # La ausencia no afirma resolución (controles).
-    for label, block in (("UNKNOWN", unknown), ("NO-PROJECT-AGENTS", no_agents)):
+    for label, block in (("UNKNOWN", unknown),):
         assert block["verified"] is False, (
             f"PD-4 violada: la ausencia ({label}) no se surfacea como no "
             f"verificada: {block!r}"
@@ -436,7 +400,7 @@ def test_pd4_absence_is_distinguished_from_incoherence_without_resolution(
 
     # Discriminación (lo que depende del cambio): la incoherencia verificada se
     # distingue de la ausencia por algo más que el veredicto y su `rc`.
-    for label, block in (("UNKNOWN", unknown), ("NO-PROJECT-AGENTS", no_agents)):
+    for label, block in (("UNKNOWN", unknown),):
         assert _normalized_form(block) != _normalized_form(drift), (
             "PD-4 violada: la vista no distingue la AUSENCIA "
             f"({label}) de la INCOHERENCIA: ambas causas son idénticas en "

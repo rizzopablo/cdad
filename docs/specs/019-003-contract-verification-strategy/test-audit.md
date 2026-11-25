@@ -47,7 +47,7 @@ El bloqueo del informe parcial 002 queda superado: este encargo aclaró que pod�
 ### Evidencia y reingreso
 
 - Revisión del repositorio observada: `2ff2ebbeaded67f98f881d081fd08053b3755190`. `git status --short` mostró `M docs/.cdad-state.json`, cambio preexistente no realizado por esta sesión.
-- `python3 ~/.agents/skills/cdad-cycle/scripts/cdad_packet.py validate-packet --project-root . --execution-context .cdad/executions/exec-019-003-contract-verification-strategy-001/execution.json --request .cdad/packets/019-003-contract-verification-strategy-test-writer-audit-003/REQUEST.json --packet .cdad/packets/019-003-contract-verification-strategy-test-writer-audit-003/PACKET.md` terminó sin salida ni error.
+- `python3 /home/<user>/.agents/skills/cdad-cycle/scripts/cdad_packet.py validate-packet --project-root . --execution-context .cdad/executions/exec-019-003-contract-verification-strategy-001/execution.json --request .cdad/packets/019-003-contract-verification-strategy-test-writer-audit-003/REQUEST.json --packet .cdad/packets/019-003-contract-verification-strategy-test-writer-audit-003/PACKET.md` terminó sin salida ni error.
 - El mismo comando `cdad_packet.py render` con `--route C` reprodujo la identificación recibida.
 - Se consultaron la especificación aprobada, el informe parcial, el mantenimiento de suite, los fragmentos de tests citados y la referencia metodológica **instalada**. Las referencias al inventario y mapa en el informe parcial son antecedentes de esa sesión; no los volví a examinar en esta.
 - **Tests ejecutados:** ninguno. **Suite completa:** no realizada; el encargo la excluye. No se afirma verde ni RED.

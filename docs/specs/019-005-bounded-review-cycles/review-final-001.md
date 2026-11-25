@@ -59,11 +59,11 @@ La aceptación corresponde a la autoridad competente, no a esta revisión.
 
 ## Evidencia operativa
 
-En `<repo>`:
+En `/home/<user>/clawd/projects/cdad/cdad`:
 
-- `python3 ~/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-request --project-root "$PWD" --request .cdad/packets/019-005-bounded-review-cycles-reviewer-review-003/REQUEST.json` — terminó sin diagnóstico.
-- `python3 ~/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-packet --project-root "$PWD" --request .cdad/packets/019-005-bounded-review-cycles-reviewer-review-003/REQUEST.json --packet .cdad/packets/019-005-bounded-review-cycles-reviewer-review-003/PACKET.md` — terminó sin diagnóstico.
-- `python3 ~/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py render --project-root "$PWD" --request .cdad/packets/019-005-bounded-review-cycles-reviewer-review-003/REQUEST.json --route C` — produjo la identificación comparada manualmente con la recibida.
+- `python3 /home/<user>/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-request --project-root "$PWD" --request .cdad/packets/019-005-bounded-review-cycles-reviewer-review-003/REQUEST.json` — terminó sin diagnóstico.
+- `python3 /home/<user>/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-packet --project-root "$PWD" --request .cdad/packets/019-005-bounded-review-cycles-reviewer-review-003/REQUEST.json --packet .cdad/packets/019-005-bounded-review-cycles-reviewer-review-003/PACKET.md` — terminó sin diagnóstico.
+- `python3 /home/<user>/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py render --project-root "$PWD" --request .cdad/packets/019-005-bounded-review-cycles-reviewer-review-003/REQUEST.json --route C` — produjo la identificación comparada manualmente con la recibida.
 - `git status --short` — mostró `M docs/.cdad-state.json`, preexistente a esta revisión.
 - `git log -1 --oneline` — `c90bd8d3 docs: record self-contained dispatch implementation`.
 

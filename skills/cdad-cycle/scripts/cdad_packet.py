@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import base64
 import contextlib
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
 import fcntl
 import hashlib
@@ -26,6 +27,7 @@ if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
 
 import cdad_lifecycle  # noqa: E402
+import cdad_opencode_config  # noqa: E402
 from cdad_layout import (  # noqa: E402
     DECLARATION_RELPATH as LAYOUT_DECLARATION_RELPATH,
     LEGACY_LOCATOR_RELPATH as LEGACY_LAYOUT_LOCATOR_RELPATH,
@@ -169,7 +171,6 @@ DERIVED_STAGE_DIRNAME = "derived"
 # records the origin version/commit in `version.txt` at the installation root.
 ACTIVATION_REGISTRY_NAME = "activation.json"
 OPENCODE_AGENTS_SUBDIR = (".config", "opencode", "agents")
-INSTALL_VERSION_MARKER = "version.txt"
 DERIVED_MAP_KEYS = ("read", "grep", "glob", "edit")
 # U6-7b (006-005, E2/PD-24): the `write` key of the installed copy joins the
 # region the derivation replaces — it is RETIRED (removed, never emitted).
@@ -1245,8 +1246,12 @@ def _restore_continuity_head(checkpoint: tuple[Path, bytes, str | None] | None) 
         return
     path, previous_bytes, _ = checkpoint
     temp_path = path.with_name(path.name + ".restore")
-    temp_path.write_bytes(previous_bytes)
-    os.replace(temp_path, path)
+    try:
+        temp_path.write_bytes(previous_bytes)
+        os.replace(temp_path, path)
+    except OSError:
+        _discard_staged(temp_path)
+        raise
 
 
 def validate_state(execution_document: dict[str, Any], state: dict[str, Any], project_root: Path) -> str:
@@ -4363,8 +4368,8 @@ def _publish_owned_atomically(writes: list[tuple[Path, bytes]]) -> None:
     try:
         for target, payload in writes:
             tmp = target.with_name(target.name + ".tmp")
+            temps.append((tmp, target))  # registered before the write: a failed write is cleaned too
             tmp.write_bytes(payload)
-            temps.append((tmp, target))
         for tmp, target in temps:
             previous = target.read_bytes() if target.is_file() else None
             os.replace(tmp, target)
@@ -4856,17 +4861,6 @@ def _activation_registry(project_root: Path) -> dict[str, Any] | None:
     return document if isinstance(document, dict) else None
 
 
-def _registered_agents_dir(project_root: Path) -> Path | None:
-    """The registered installation's OpenCode agents directory (PD-12)."""
-    registry = _activation_registry(project_root)
-    if registry is None:
-        return None
-    adopted_root = registry.get("adopted_root")
-    if not (isinstance(adopted_root, str) and adopted_root.strip()):
-        return None
-    return Path(adopted_root).expanduser().joinpath(*OPENCODE_AGENTS_SUBDIR)
-
-
 def _default_derived_source() -> Path:
     """The global OpenCode agents directory of the HOME in effect NOW.
 
@@ -4876,97 +4870,6 @@ def _default_derived_source() -> Path:
     `OPENCODE_AGENTS_SUBDIR`; it is never `XDG_CONFIG_HOME` (008-001 §4).
     """
     return Path.home().joinpath(*OPENCODE_AGENTS_SUBDIR)
-
-
-def _derived_source_dir(project_root: Path) -> Path:
-    """Resolve the origin of the installed OpenCode agents (PD-12/INV-7).
-
-    Order: (1) the explicit `CDAD_OPENCODE_AGENTS_DIR`; (2) the installation
-    registered in the project activation registry (`<operational_dir>/activation.json`);
-    (3) the runtime global default (the HOME in effect at call time).
-    """
-    raw = os.environ.get(DERIVED_AGENTS_ENV)
-    if raw:
-        return Path(raw).expanduser()
-    registered = _registered_agents_dir(project_root)
-    if registered is not None:
-        return registered
-    return _default_derived_source()
-
-
-def _installation_root(source_dir: Path) -> Path:
-    """The installation root behind an OpenCode agents directory (PD-14).
-
-    The installer lays the agents out at `<root>/.config/opencode/agents`.
-    """
-    parts = source_dir.parts
-    if len(parts) >= 3 and parts[-3:] == OPENCODE_AGENTS_SUBDIR:
-        return source_dir.parents[2]
-    return source_dir
-
-
-def _installation_version(source_dir: Path) -> str | None:
-    """Version/commit marker of the installation behind `source_dir` (PD-14).
-
-    The marker is `version.txt` at the installation root (or, when the layout
-    differs, next to the agents). An absent marker declares no version.
-    """
-    for candidate in (_installation_root(source_dir) / INSTALL_VERSION_MARKER,
-                      source_dir / INSTALL_VERSION_MARKER):
-        try:
-            text = candidate.read_text(encoding="utf-8").strip()
-        except OSError:
-            continue
-        if text:
-            return text
-    return None
-
-
-def _describe_installation(source_dir: Path) -> str:
-    """Human label of an installation: path plus its declared version (PD-13)."""
-    version = _installation_version(source_dir)
-    return f"{source_dir} (version {version})" if version else str(source_dir)
-
-
-def _previous_derived_source(derived_dir: Path) -> str | None:
-    """`source_dir` declared by the previous derived manifest, if any (PD-13)."""
-    manifest_path = derived_dir / DERIVED_MANIFEST_NAME
-    if not manifest_path.is_file():
-        return None
-    try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    source_dir = manifest.get("source_dir") if isinstance(manifest, dict) else None
-    return source_dir if isinstance(source_dir, str) and source_dir else None
-
-
-def _warn_origin_contradiction(*, source_dir: Path, registered: Path | None,
-                               previous: str | None, registry_rel: str) -> None:
-    """Diagnose an origin that changed against the registry or the previous
-    manifest (PD-13/INV-7): says which origin would be used and how to resolve
-    it, and names the registry and every version in play. Never silent.
-    """
-    changed_registry = registered is not None and str(registered) != str(source_dir)
-    changed_previous = previous is not None and previous != str(source_dir)
-    if not (changed_registry or changed_previous):
-        return
-    lines = [
-        "CDAD prepare: OpenCode agents origin contradiction (INV-7) — resolved "
-        f"source {_describe_installation(source_dir)}",
-    ]
-    if registered is not None:
-        lines.append(
-            f"  registered in {registry_rel}: "
-            f"{_describe_installation(registered)}")
-    if previous is not None:
-        lines.append(
-            "  previous derived manifest source_dir: "
-            f"{_describe_installation(Path(previous))}")
-    lines.append(
-        f"  using the resolved source above; re-run scripts/cdad-activate.py "
-        f"with the intended --adopted-root to reconcile {registry_rel}")
-    print("\n".join(lines), file=sys.stderr)
 
 
 def _load_derived_sources(base: Path) -> dict[str, bytes] | None:
@@ -5156,7 +5059,6 @@ def _derived_maps(role: str | None, path_policy: dict[str, Any],
 # that predates the V2 release is the very input of an upgrade, so its rules
 # are converted in place (V1 `bash` is the V2 `shell` action; `write` is still
 # retired, U6-7b).
-V2_PERMISSIONS_KEY = "permissions:"
 _V2_ENTRY_RE = re.compile(r"^  - action:[ \t]*(?P<action>\S+)[ \t]*$")
 _V2_FIELD_RE = re.compile(
     r"^    (?P<field>resource|effect):[ \t]*(?P<value>.+?)[ \t]*$")
@@ -5165,21 +5067,6 @@ _V1_PERMISSION_KEY_RE = re.compile(
 _V1_RULE_RE = re.compile(
     r'^    (?:"(?P<quoted>[^"]*)"|(?P<bare>[^\s:"]+)):[ \t]*'
     r"(?P<effect>allow|deny|ask)[ \t]*$")
-_YAML_PLAIN_SCALAR_RE = re.compile(r"^[A-Za-z0-9_/.][^\s#]*$")
-
-
-def _yaml_scalar(value: str) -> str:
-    """Emit `value` as a YAML scalar that parses back to the same text.
-
-    A derived resource may be a catch-all (`*`), which is an alias indicator
-    in YAML and must be quoted; the rest stay plain (the shape the generated
-    agents use). 009-002 PC-4: no emitted key breaks the parse.
-    """
-    plain = (_YAML_PLAIN_SCALAR_RE.match(value) is not None
-             and not any(token in value for token in (" #", ": ", '"', "\\")))
-    if plain:
-        return value
-    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def _unquote_scalar(value: str) -> str:
@@ -5285,279 +5172,363 @@ def _v2_action(action: str) -> str:
     return "shell" if action == "bash" else action
 
 
-def _derived_permission_rules(
-    origin_rules: list[tuple[str, str, str]],
-    maps: dict[str, list[tuple[str, str]]],
-) -> list[tuple[str, str, str]]:
-    """V2 rules of the derived agent for the accepted policy.
+# 020-001 (U3): OpenCode permissions are published as `agents.<id>.permissions`
+# in `.opencode/opencode.jsonc`, rendered by `cdad_opencode_config` (D1). The
+# eleven ids are the installed CDAD agents; only those whose derived maps are
+# non-empty get an entry (D3). Derived `.md` copies are no longer published.
+OPENCODE_CDAD_AGENT_IDS = (
+    "cdad-architect", "cdad-architect-odoo",
+    "cdad-implementer", "cdad-implementer-odoo",
+    "cdad-orchestrator",
+    "cdad-reviewer", "cdad-reviewer-odoo",
+    "cdad-scribe", "cdad-scribe-odoo",
+    "cdad-test-writer", "cdad-test-writer-odoo",
+)
+OPENCODE_CONFIG_RELPATH = Path(".opencode") / "opencode.jsonc"
+OPENCODE_RECORD_NAME = "opencode-agents.json"
+# F5 (spec §2, D6 second amendment): a catch-all of ANY effect on these actions
+# means parity cannot be proven, so the installed agent is refused.
+OPENCODE_CATCHALL_ACTIONS = ("read", "grep", "glob")
+# F5 (D8): a role without derived maps must not carry these installed rules.
+OPENCODE_RULE_LESS_ACTIONS = ("write", "grep", "glob")
+# Actions the derivation owns (the `write` action is retired, U6-7b).
+OPENCODE_OWNED_ACTIONS = (*DERIVED_MAP_KEYS, *DERIVED_RETIRED_MAP_KEYS)
 
-    The derivation OWNS read/grep/glob/edit (they are replaced by `maps`) and
-    RETIRES `write` (U6-7b); every other declared rule (shell, ...) is
-    preserved in file order, so the change is of form and never of policy.
-    The derived groups are emitted where the first owned rule was, in
-    `DERIVED_MAP_KEYS` order (deterministic). With no maps the installed copy
-    keeps its own rules, apart from the retired `write` ones (PD-8/I9).
+
+@dataclass(frozen=True)
+class _OpenCodePlan:
+    """What `prepare` publishes for OpenCode permissions, decided before any write."""
+
+    writes: list[tuple[Path, bytes]]
+    retire: list[Path]
+    manifest: Path | None
+    derived_dir: Path
+
+
+def _opencode_agents_sources(project_root: Path) -> list[Path]:
+    """The agents directories the runtime loads, in precedence order (D11 amended, D17).
+
+    `CDAD_OPENCODE_AGENTS_DIR` when set and non-empty: that directory alone, used
+    as given. Otherwise the union the runtime reads (U3 measurement):
+    `$XDG_CONFIG_HOME/opencode/agents` when XDG_CONFIG_HOME is an absolute,
+    non-empty path (a relative value is ignored, per the XDG base-directory
+    specification), then the HOME in effect now. Duplicates by resolved absolute
+    path keep the earlier entry, so XDG wins a repeated id. The registered
+    adopted root is never an agents source: it supplies only skills.
     """
-    if not maps:
-        return [(_v2_action(action), resource, effect)
-                for action, resource, effect in origin_rules
-                if _v2_action(action) not in DERIVED_RETIRED_MAP_KEYS]
-    owned = set(DERIVED_MAP_KEYS) | set(DERIVED_RETIRED_MAP_KEYS)
-    derived = [(action, resource, effect)
-               for action in DERIVED_MAP_KEYS
-               for resource, effect in maps.get(action, [])]
-    rules: list[tuple[str, str, str]] = []
-    inserted = False
-    for action, resource, effect in origin_rules:
-        action = _v2_action(action)
-        if action in owned:
-            if not inserted:
-                rules.extend(derived)
-                inserted = True
-            continue
-        rules.append((action, resource, effect))
-    if not inserted:
-        rules.extend(derived)
-    return rules
+    raw = os.environ.get(DERIVED_AGENTS_ENV)
+    if raw:
+        return [Path(raw).expanduser()]
+    candidates: list[Path] = []
+    xdg = os.environ.get("XDG_CONFIG_HOME", "")
+    if xdg and os.path.isabs(xdg):
+        candidates.append(Path(xdg).joinpath("opencode", "agents"))
+    candidates.append(_default_derived_source())
+    unique: list[Path] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        key = os.path.realpath(candidate)
+        if key not in seen:
+            seen.add(key)
+            unique.append(candidate)
+    return unique
 
 
-def _v2_permission_lines(rules: list[tuple[str, str, str]]) -> list[str]:
-    """Serialize rules as the V2 `permissions:` list (`[]` when empty)."""
-    if not rules:
-        return [f"{V2_PERMISSIONS_KEY} []"]
-    lines = [V2_PERMISSIONS_KEY]
-    for action, resource, effect in rules:
-        lines += [
-            f"  - action: {_yaml_scalar(action)}",
-            f"    resource: {_yaml_scalar(resource)}",
-            f"    effect: {_yaml_scalar(effect)}",
-        ]
-    return lines
+def _load_union_sources(directories: list[Path]) -> dict[str, bytes] | None:
+    """Installed cdad-*.md agents across `directories`; the earlier one wins per name."""
+    merged: dict[str, bytes] = {}
+    for directory in directories:
+        for name, data in (_load_derived_sources(directory) or {}).items():
+            merged.setdefault(name, data)
+    return merged or None
 
 
-def _rewrite_derived_agent(origin: bytes, maps: dict[str, list[tuple[str, str]]]) -> bytes:
-    """Return origin with its permissions rewritten in V2 shape.
+def _refuse_adopted_agents_declaration(project_root: Path, declared: Path) -> None:
+    """F6: refuse a declared directory that is the registered adopted root's agents."""
+    registry = _activation_registry(project_root)
+    adopted = registry.get("adopted_root") if registry else None
+    if not (isinstance(adopted, str) and adopted.strip()):
+        return
+    registered = Path(adopted).expanduser().joinpath(*OPENCODE_AGENTS_SUBDIR)
+    if os.path.realpath(declared) != os.path.realpath(registered):
+        return
+    raise PolicyError(
+        f"F6: {DERIVED_AGENTS_ENV}={declared} names the agents directory of the "
+        f"registered adopted root ({adopted}). OpenCode loads agents from its global "
+        f"agents directory ({_default_derived_source()}); the adopted root supplies "
+        "only skills. Install the agents in the global directory, or declare the "
+        f"runtime's directory in {DERIVED_AGENTS_ENV}; never the adopted root "
+        "(PC-8/F6, D11 amended)")
 
-    009-002 (PC-1/PC-2): the result declares `permissions:` as a LIST of
-    `{action, resource, effect}` entries — the origin's read/grep/glob/edit
-    rules are replaced by the accepted policy (`maps`), while every other
-    declared rule keeps its effect and its file order. The rest of the
-    frontmatter (the user's `model:`, `description:`, `request:`...) and the
-    body are preserved byte for byte (PD-8/I9).
 
-    R3 (PD-8): every installed source is validated — a source without YAML
-    frontmatter, or with an unparseable permission region, fails loudly as a
-    PolicyError (rc 2 with a diagnostic) instead of emitting a narrowed
-    derivative for every derived role.
-
-    U6-7b (006-005, E2/PD-24): the write rules of the installed copy belong to
-    the region the derivation replaces and are NOT emitted, in either shape
-    (the V1 `write:` key or a V2 `action: write` entry). The write tool of
-    OpenCode v2.0.27 evaluates `edit` and `write` together (findLast), so a
-    `write: ask` inherited from an installation prior to the U6-7 fix would
-    override the derived `edit` rules. The effective write verdict of a
-    derived agent must be EXACTLY the verdict of its derived `edit` rules.
-    """
+def _installed_permission_rules(origin: bytes, agent_id: str) -> list[tuple[str, str, str]]:
+    """The permission rules an installed agent declares, in file order (V2 or V1)."""
     text = origin.decode("utf-8")
     start = text.find("---")
     fm_end = text.find("\n---", start + 3) if start != -1 else -1
     if start == -1 or fm_end == -1:
         raise PolicyError(
-            "installed derived source has no valid YAML frontmatter; cannot "
-            "derive the project-local agents (PD-8/I9)")
-    frontmatter = text[:fm_end]
-    rest = text[fm_end:]
-    kept: list[str] = []
-    origin_rules: list[tuple[str, str, str]] = []
-    permission_at: int | None = None
-    for key, block in _frontmatter_blocks(frontmatter.split("\n")):
+            f"{agent_id}: installed agent has no YAML frontmatter; cannot read its "
+            "permissions to build the OpenCode block (PD-8/I9)")
+    rules: list[tuple[str, str, str]] = []
+    seen: set[str] = set()
+    for key, block in _frontmatter_blocks(text[:fm_end].split("\n")):
         if key not in ("permission", "permissions"):
-            kept.extend(block)
             continue
-        if permission_at is not None:
+        if key in seen:
             raise PolicyError(
-                "installed derived source declares both `permission` and "
-                "`permissions`; cannot derive the project-local agents "
-                "(PD-8/I9)")
-        permission_at = len(kept)
-        origin_rules = (_parse_v2_permissions(block) if key == "permissions"
-                        else _parse_v1_permissions(block))
-    rules = _derived_permission_rules(origin_rules, maps)
-    if permission_at is None:
-        if not maps:
-            # Nothing owned by the derivation: the origin is copied verbatim.
-            return ("\n".join(kept) + rest).encode("utf-8")
-        permission_at = len(kept)
-    lines = kept[:permission_at] + _v2_permission_lines(rules) + kept[permission_at:]
-    return ("\n".join(lines) + rest).encode("utf-8")
+                f"{agent_id}: installed agent declares both `permission` and "
+                "`permissions`; cannot build the OpenCode block (PD-8/I9)")
+        seen.add(key)
+        rules = (_parse_v2_permissions(block) if key == "permissions"
+                 else _parse_v1_permissions(block))
+    return [(_v2_action(action), resource, effect) for action, resource, effect in rules]
 
 
-def _frontmatter_model(data: bytes) -> str | None:
-    """The column-0 `model:` value of the frontmatter (009-001 grammar), or None."""
-    lines = data.decode("utf-8", "replace").split("\n")
-    if not lines or lines[0].rstrip("\r") != "---":
-        return None
-    for line in lines[1:]:
-        if line.rstrip("\r") == "---":
-            return None
-        if line.startswith("model:"):
-            value = line[len("model:"):].strip()
-            return value or None
-    return None
-
-
-def _set_frontmatter_model(data: bytes, model: str | None) -> bytes:
-    """`data` with its column-0 `model:` replaced, inserted or (None) removed."""
-    lines = data.decode("utf-8").split("\n")
-    if not lines or lines[0].rstrip("\r") != "---":
-        return data
-    for index in range(1, len(lines)):
-        if lines[index].rstrip("\r") == "---":
-            close = index
-            break
-    else:
-        return data
-    header = [line for line in lines[1:close] if not line.startswith("model:")]
-    if model is not None:
-        at = next((i for i, line in enumerate(lines[1:close])
-                   if line.startswith("model:")), len(header))
-        header.insert(at, f"model: {model}")
-    return "\n".join([lines[0], *header, *lines[close:]]).encode("utf-8")
-
-
-def _project_models(derived_dir: Path, policy_sha: str,
-                    expected: dict[str, bytes]) -> dict[str, str]:
-    """PD-8/I9 + lite 2026-11-10: the `model:` each derived agent keeps because
-    the project owner set it. A derived agent changed by hand outside `model:`
-    makes prepare fail before any write, while the manifest matches the
-    accepted policy revision. `expected` are the derivations from the source,
-    used to recognise a model-only edit under a manifest without
-    `base_sha256`."""
-    manifest_path = derived_dir / DERIVED_MANIFEST_NAME
-    if not manifest_path.is_file():
-        return {}
-    try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    agents = manifest.get("agents") if isinstance(manifest, dict) else None
-    if not isinstance(agents, dict):
-        return {}
-    aligned = manifest.get("policy_sha256") == policy_sha
-    models: dict[str, str] = {}
-    for name, entry in sorted(agents.items()):
-        entry = entry if isinstance(entry, dict) else {}
-        path = derived_dir / name
-        try:
-            data = path.read_bytes()
-        except OSError:
-            continue
-        kept = entry.get("project_model")
-        if _sha256_bytes(data) == entry.get("derived_sha256"):
-            if isinstance(kept, str) and kept:
-                models[name] = kept
-            continue
-        base = _sha256_bytes(_set_frontmatter_model(data, None))
-        recorded_base = entry.get("base_sha256")
-        source_base = (_sha256_bytes(_set_frontmatter_model(expected[name], None))
-                       if name in expected else None)
-        if base in (recorded_base, source_base):
-            owner = _frontmatter_model(data)
-            if owner is not None:
-                models[name] = owner
-            continue
-        if aligned:
+def _check_opencode_source(agent_id: str, declared: bool,
+                           rules: list[tuple[str, str, str]]) -> None:
+    """F5: refuse an installed agent whose rules cannot be proven at parity."""
+    if not declared:
+        for action, resource, effect in rules:
+            if action in OPENCODE_RULE_LESS_ACTIONS:
+                raise PolicyError(
+                    f"F5: {agent_id} has no derived maps (so no entry in "
+                    f"opencode.jsonc), but its installed agent declares `{action}` on "
+                    f"{resource} ({effect}); parity cannot be guaranteed for a "
+                    "rule-less role (PC-8/F5, D8). Remove that rule from the installed "
+                    "agent, then prepare again")
+        return
+    seen_owned = False
+    for action, resource, effect in rules:
+        if action == "*" and seen_owned:
             raise PolicyError(
-                f"derived agent {name!r} in {DERIVED_RELPATH.as_posix()} was modified by "
-                f"hand; resolve the difference before preparing a new packet (PD-8/I9). "
-                f"Only its `model:` line belongs to the project")
-    return models
+                f"F5: {agent_id} declares an action `*` rule ({resource}, {effect}) after "
+                "its first owned-action rule; parity cannot be guaranteed (PC-8/F5). Move "
+                "it before the owned rules or remove it, then prepare again")
+        if action in OPENCODE_CATCHALL_ACTIONS and resource == "*":
+            raise PolicyError(
+                f"F5: {agent_id} carries an installed catch-all `{action} *` ({effect}); "
+                f"parity cannot be guaranteed for {action} (PC-8/F5, D6). Remove it from "
+                "the installed agent, then prepare again")
+        if action in OPENCODE_OWNED_ACTIONS:
+            seen_owned = True
 
 
-def _retired_derived_names(derived_dir: Path,
-                           current_names: set[str]) -> list[str]:
-    """R2 (PD-8): derived cdad-*.md declared by the PREVIOUS manifest whose
-    source is gone. Only manifest-declared cdad-*.md files are retired; foreign
-    files are never touched."""
-    manifest_path = derived_dir / DERIVED_MANIFEST_NAME
-    if not manifest_path.is_file():
-        return []
-    try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    agents = manifest.get("agents") if isinstance(manifest, dict) else None
-    if not isinstance(agents, dict):
-        return []
-    return [name for name in sorted(agents)
-            if name not in current_names
-            and name.startswith("cdad-") and name.endswith(".md")]
+def _opencode_block(rules: list[tuple[str, str, str]],
+                    maps: dict[str, list[tuple[str, str]]]) -> list[dict[str, str]]:
+    """The `permissions` list of one owned entry, in the order of spec §2.
 
-
-def _build_derived_payloads(project_root: Path,
-                            execution_document: dict[str, Any]
-                            ) -> tuple[Path, list[tuple[str, bytes]], bytes, list[str]] | None:
-    """Derive the project-local OpenCode agents for the accepted policy (I9).
-
-    Returns (target_dir, [(name, bytes)], manifest_bytes, retired_names) or None
-    when there is no installed source to derive from. Fails before any write
-    when an existing derived agent diverges from an aligned manifest.
+    1. reset: (a, R, allow) for each resource the installed agent declares for
+       read/grep/glob, action-major (D6);
+    2. the runtime's leading rules of each action the reset covered (D6-a);
+    3. the derived maps in DERIVED_MAP_KEYS order (I-3);
+    4. the D7 deny on the config file itself, last.
     """
-    source_dir = _derived_source_dir(project_root)
+    block: list[dict[str, str]] = []
+    covered: list[str] = []
+    for action in OPENCODE_CATCHALL_ACTIONS:
+        resources = [resource for act, resource, _effect in rules if act == action]
+        block.extend({"action": action, "resource": resource, "effect": "allow"}
+                     for resource in resources)
+        if resources:
+            covered.append(action)
+    for action in covered:
+        block.extend(dict(rule) for rule in cdad_opencode_config.leading_rules(action))
+    for action in DERIVED_MAP_KEYS:
+        block.extend({"action": action, "resource": resource, "effect": effect}
+                     for resource, effect in maps.get(action, []))
+    block.append({"action": "edit", "resource": OPENCODE_CONFIG_RELPATH.as_posix(),
+                  "effect": "deny"})
+    return block
+
+
+def _opencode_retirement(derived_dir: Path) -> tuple[list[Path], Path | None]:
+    """D4: the manifest-listed owned copies to retire, and the manifest itself.
+
+    An intact listed copy (sha equal to its recorded derived sha) is retired; a
+    listed copy that was modified makes the run refuse. Unlisted files are not
+    touched. Read-only: nothing is written here.
+    """
+    manifest_path = derived_dir / DERIVED_MANIFEST_NAME
+    if not manifest_path.is_file():
+        return [], None
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise PolicyError(
+            f"CDAD prepare: {manifest_path} is not a readable derived manifest; "
+            "refusing to retire the owned copies it lists (PD-12/D4)") from exc
+    agents = manifest.get("agents") if isinstance(manifest, dict) else None
+    if not isinstance(agents, dict):
+        raise PolicyError(
+            f"CDAD prepare: {manifest_path} carries no `agents` map; refusing to "
+            "retire the owned copies (PD-12/D4)")
+    retire: list[Path] = []
+    for name in sorted(agents):
+        if Path(name).name != name:
+            raise PolicyError(f"CDAD prepare: manifest entry {name!r} is not a file name")
+        path = derived_dir / name
+        if not path.is_file():
+            continue
+        entry = agents[name] if isinstance(agents[name], dict) else {}
+        if _sha256_bytes(path.read_bytes()) != entry.get("derived_sha256"):
+            raise PolicyError(
+                f"CDAD prepare: owned copy {name} in {derived_dir} was modified by hand "
+                "(its sha no longer matches the derived manifest); refusing to retire "
+                "it. Restore it or remove it by hand, then prepare again (PC-12/D4)")
+        retire.append(path)
+    return retire, manifest_path
+
+
+def _recorded_opencode_ids(record_path: Path) -> set[str]:
+    """The ids the render record holds; an unreadable record holds none here."""
+    try:
+        document = json.loads(record_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    entries = document.get("entries") if isinstance(document, dict) else None
+    return set(entries) if isinstance(entries, dict) else set()
+
+
+def _build_opencode_plan(project_root: Path, execution_document: dict[str, Any],
+                         request: dict[str, Any]) -> _OpenCodePlan | None:
+    """Compute everything `prepare` publishes for OpenCode, with no write.
+
+    Returns None when there is no source and no owned copy (the caller warns,
+    rc 0). Every refusal (F1, F2-F4, F5, F6, F7, D4) is raised here, before the
+    transaction, so a refusal leaves the project byte-identical (PC-8).
+    """
     derived_dir = project_root / DERIVED_RELPATH
-    # PD-13/INV-7: a resolved origin that differs from the activation registry
-    # or from the previous manifest is never silent; diagnose it, naming the
-    # registry and the versions in play, and keep the resolved source.
-    _warn_origin_contradiction(
-        source_dir=source_dir,
-        registered=_registered_agents_dir(project_root),
-        previous=_previous_derived_source(derived_dir),
-        registry_rel=_operational_relpath(project_root, ACTIVATION_REGISTRY_NAME),
-    )
-    sources = _load_derived_sources(source_dir)
+    retire, manifest = _opencode_retirement(derived_dir)
+    source_dirs = _opencode_agents_sources(project_root)
+    searched = ", ".join(str(directory) for directory in source_dirs)
+    if os.environ.get(DERIVED_AGENTS_ENV):
+        _refuse_adopted_agents_declaration(project_root, source_dirs[0])
+    sources = _load_union_sources(source_dirs)
     if sources is None:
+        if retire:
+            names = ", ".join(path.name for path in retire)
+            raise PolicyError(
+                f"F7: no OpenCode agents source directory ({searched}) while the owned "
+                f"copies {names} remain in {derived_dir}; retiring them without writing "
+                f"their permissions would widen the agents. Install the agents or declare "
+                f"the runtime's directory in {DERIVED_AGENTS_ENV}, then prepare again (D9)")
         return None
-    policy_sha = execution_document["execution"]["policy_sha256"]
+    record_path = _operational_root(project_root) / OPENCODE_RECORD_NAME
+    config_path = project_root / OPENCODE_CONFIG_RELPATH
     path_policy = execution_document["path_policy"]
     temporary_roots = _accepted_temporary_roots(execution_document, project_root)
-    expected = {
-        name: _rewrite_derived_agent(
-            origin, _derived_maps(_derived_role(name), path_policy, temporary_roots,
-                                  policy_relpath=_policy_relpath(project_root)))
-        for name, origin in sources.items()
-    }
-    # The project owner's `model:` wins over the installed one (009-001 rule
-    # applied to the derivation); without it the installed model is inherited.
-    project_models = _project_models(derived_dir, policy_sha, expected)
-    payloads: list[tuple[str, bytes]] = []
-    manifest_agents: dict[str, dict[str, str]] = {}
-    for name, origin in sources.items():
-        derived = expected[name]
-        owner = project_models.get(name)
-        if owner is not None and owner != _frontmatter_model(derived):
-            derived = _set_frontmatter_model(derived, owner)
-        payloads.append((name, derived))
-        manifest_agents[name] = {
-            "source_sha256": _sha256_bytes(origin),
-            "derived_sha256": _sha256_bytes(derived),
-            "base_sha256": _sha256_bytes(_set_frontmatter_model(derived, None)),
-        }
-        if owner is not None:
-            manifest_agents[name]["project_model"] = owner
-    manifest = {
-        "schema_version": 1,
-        "policy_sha256": policy_sha,
-        # R7 (PD-8/§2): the manifest records the origin of every derivative.
-        "source_dir": str(source_dir),
-        # PD-14/D5: the published artifact names the origin version/commit so
-        # the version a session loaded is verifiable from the manifest.
-        "source_version": _installation_version(source_dir),
-        "agents": manifest_agents,
-    }
-    manifest_bytes = (json.dumps(manifest, ensure_ascii=False, indent=2,
-                                 sort_keys=True) + "\n").encode("utf-8")
-    retired = _retired_derived_names(derived_dir, set(sources))
-    return derived_dir, payloads, manifest_bytes, retired
+    policy_relpath = _policy_relpath(project_root)
+    recorded = _recorded_opencode_ids(record_path)
+    owned: dict[str, list[dict[str, str]]] = {}
+    missing: set[str] = set()
+    for agent_id in OPENCODE_CDAD_AGENT_IDS:
+        name = f"{agent_id}.md"
+        maps = _derived_maps(_derived_role(name), path_policy, temporary_roots,
+                             policy_relpath=policy_relpath)
+        declared = any(maps.values())
+        if name not in sources:
+            # F1 covers an id that would be declared and has no entry yet. A
+            # recorded id that vanished is an orphan for F4 (renderer), not F1.
+            if declared and agent_id not in recorded:
+                missing.add(agent_id)
+            continue
+        rules = _installed_permission_rules(sources[name], agent_id)
+        _check_opencode_source(agent_id, declared, rules)
+        if declared:
+            owned[agent_id] = _opencode_block(rules, maps)
+    request_agent = request.get("agent")
+    if isinstance(request_agent, str) and request_agent and f"{request_agent}.md" not in sources:
+        missing.add(request_agent)
+    config_raw = config_path.read_bytes() if config_path.is_file() else None
+    record_raw = record_path.read_bytes() if record_path.is_file() else None
+    installed_ids = {Path(name).stem for name in sources}
+    # Every cause of refusal is reported together (F2-F4 from the renderer, F1
+    # here), so one run names all that must be fixed before the next prepare.
+    problems: list[str] = []
+    result = None
+    try:
+        result = cdad_opencode_config.render(config_raw, record_raw, owned, installed_ids)
+    except cdad_opencode_config.OpenCodeConfigError as exc:
+        problems.append(str(exc))
+    if missing:
+        problems.append(
+            "F1: no installed agent file for " + ", ".join(sorted(missing))
+            + f"; searched {searched}. Refusing to declare an entry without its agent (it "
+            "would create an allow-all agent). Install the agent in one of those directories "
+            f"or declare the runtime's directory in {DERIVED_AGENTS_ENV}, then prepare "
+            "again (PC-8/F1)")
+    if problems or result is None:
+        raise PolicyError("\n".join(problems))
+    writes: list[tuple[Path, bytes]] = []
+    if result.config is not None:
+        writes.append((config_path, result.config))
+    if result.record is not None:
+        writes.append((record_path, result.record))
+    return _OpenCodePlan(writes=writes, retire=retire, manifest=manifest,
+                         derived_dir=derived_dir)
+
+
+def _commit_opencode_plan(plan: _OpenCodePlan, created_dirs: list[Path],
+                          restore: list[tuple[Path, bytes | None]]) -> None:
+    """Apply the OpenCode plan inside the transaction (D4, PC-12).
+
+    Each change first records the previous bytes (None when the file was
+    absent) so a later failure restores exactly what was there.
+    """
+    for target, payload in plan.writes:
+        previous = target.read_bytes() if target.is_file() else None
+        if previous is None and not target.parent.exists():
+            created_dirs.extend(_create_dirs_tracked(target.parent))
+        restore.append((target, previous))
+        staged = _opencode_staged_path(target)
+        try:
+            staged.write_bytes(payload)
+            os.replace(staged, target)
+        except OSError:
+            _discard_staged(staged)
+            raise
+    for target in plan.retire:
+        restore.append((target, target.read_bytes()))
+        target.unlink()
+    if plan.manifest is not None and plan.manifest.is_file():
+        restore.append((plan.manifest, plan.manifest.read_bytes()))
+        plan.manifest.unlink()
+    if plan.derived_dir.is_dir() and not any(plan.derived_dir.iterdir()):
+        plan.derived_dir.rmdir()
+
+
+def _opencode_staged_path(target: Path) -> Path:
+    """The sibling a durable OpenCode write is staged in before its atomic rename."""
+    return target.with_name(f".{target.name}.cdad-tmp")
+
+
+def _discard_staged(staged: Path) -> None:
+    """Remove a staged file left by a failed write or rename (never raises).
+
+    Only a regular file is unlinked: a directory placed at the staged name is
+    foreign and stays, and the original error is what the caller reports."""
+    try:
+        staged.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def _restore_opencode(restore: list[tuple[Path, bytes | None]]) -> None:
+    """Undo the OpenCode changes of a failed transaction, newest first.
+
+    Also removes the staged sibling of every restored path, so a rollback
+    leaves no `.cdad-tmp` behind (PC-8/PC-10: no new file in the tree)."""
+    for path, previous in reversed(restore):
+        _discard_staged(_opencode_staged_path(path))
+        try:
+            if previous is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(previous)
+        except OSError:
+            pass
 
 
 PLAN_TASKS_FENCE = re.compile(
@@ -6586,12 +6557,13 @@ def _write_impact_record(packet_dir: Path, record: dict[str, Any]) -> None:
                    + "\n").encode("utf-8")
     except (UnicodeError, ValueError) as exc:
         raise PolicyError(f"cannot serialize impact record: {exc}") from exc
+    temporary = path.with_name(path.name + ".tmp")
     try:
         packet_dir.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_name(path.name + ".tmp")
         temporary.write_bytes(payload)
         os.replace(temporary, path)
     except OSError as exc:
+        _discard_staged(temporary)
         raise PolicyError(f"cannot write impact record: {IMPACT_JOURNAL_NAME} ({exc})") from exc
 
 
@@ -6681,22 +6653,23 @@ def _publish_generation(
     # PD-16 (§2.9/INV-3): a declared temporary must be ignored by Git, verified
     # read-only before anything is staged. Fails closed, naming both exits.
     _require_ignored_temporary_scope(request.get("write_scope") or [], project_root)
-    # I9: the project-local OpenCode agents derive from the installed sources
-    # and the accepted policy. They are computed BEFORE the transaction so a
-    # hand-modified derived agent fails loudly without any write; the
-    # payloads are then published inside the same transaction and lock.
-    derived_spec = None
+    # 020-001 (D1/D4): the OpenCode permissions are the `agents.<id>` block of
+    # `.opencode/opencode.jsonc` plus its render record, and the old derived
+    # copies are retired. Everything is computed BEFORE the transaction so any
+    # refusal (F1-F7, D4) fails loudly without a write; the changes are then
+    # committed inside the same transaction and lock, with rollback.
+    opencode_plan = None
     if (execution_document.get("schema_version") == V2_SCHEMA_VERSION
             and _policy_present(project_root)):
-        derived_spec = _build_derived_payloads(project_root, execution_document)
-        if derived_spec is None:
-            # R9 (PD-8): policy present but no installed OpenCode agents to
-            # derive from. A project may use Claude Code only: warn, do not
-            # fail (rc 0), and publish no derivatives.
+        opencode_plan = _build_opencode_plan(project_root, execution_document, request)
+        if opencode_plan is None:
+            # R9 (PD-8): policy present but no installed OpenCode agents and no
+            # owned copy to retire. A project may use Claude Code only: warn,
+            # do not fail (rc 0), and publish no OpenCode permissions.
             print(
                 "CDAD prepare: OpenCode agents source directory not found; "
-                "derived agents were not published without a source "
-                f"directory ({DERIVED_AGENTS_ENV})",
+                "OpenCode permissions were not published without a source "
+                f"directory ({DERIVED_AGENTS_ENV} or the runtime's global agents directory)",
                 file=sys.stderr,
             )
     try:
@@ -6721,7 +6694,7 @@ def _publish_generation(
     # rollback removes exactly these files, never a whole directory that
     # could hold a foreign entry.
     owned_files: list[Path] = []
-    derived_committed: list[Path] = []
+    opencode_restore: list[tuple[Path, bytes | None]] = []
     extra_committed: list[Path] = []
     context_committed: Path | None = None
     context_dir_created = False
@@ -6744,14 +6717,6 @@ def _publish_generation(
         stage_packet.write_bytes(packet)
         stage_state.write_bytes(state_bytes)
         owned_files.extend([stage_request, stage_packet, stage_state])
-        derived_stage = stage_dir / DERIVED_STAGE_DIRNAME
-        if derived_spec is not None:
-            created_dirs.extend(_create_dirs_tracked(derived_stage))
-            for name, payload in derived_spec[1]:
-                (derived_stage / name).write_bytes(payload)
-                owned_files.append(derived_stage / name)
-            (derived_stage / DERIVED_MANIFEST_NAME).write_bytes(derived_spec[2])
-            owned_files.append(derived_stage / DERIVED_MANIFEST_NAME)
         # Extra durable records (e.g. `.superseded.json`, the unit projection)
         # are staged INSIDE the transaction directory and moved into place during
         # the commit, so a target inside a packet directory this generation is
@@ -6759,9 +6724,9 @@ def _publish_generation(
         extra_temps: list[tuple[Path, Path]] = []
         for position, (target, payload) in enumerate(extra_writes or []):
             extra_tmp = stage_dir / f"extra-{position:03d}"
-            extra_tmp.write_bytes(payload)
             extra_temps.append((extra_tmp, target))
-            owned_files.append(extra_tmp)
+            owned_files.append(extra_tmp)  # registered before the write: a failed write is rolled back
+            extra_tmp.write_bytes(payload)
 
         # Commit: context, then (after the declared interruption points) the
         # packet and executable files (atomic renames), then the state
@@ -6797,27 +6762,10 @@ def _publish_generation(
                 created_dirs.extend(_create_dirs_tracked(target.parent))
             os.replace(extra_tmp, target)
             extra_committed.append(target)
-        if derived_spec is not None:
-            derived_dir = derived_spec[0]
-            if not derived_dir.exists():
-                created_dirs.extend(_create_dirs_tracked(derived_dir))
-            for name, _payload in derived_spec[1]:
-                os.replace(derived_stage / name, derived_dir / name)
-                derived_committed.append(derived_dir / name)
-            os.replace(derived_stage / DERIVED_MANIFEST_NAME,
-                       derived_dir / DERIVED_MANIFEST_NAME)
-            derived_committed.append(derived_dir / DERIVED_MANIFEST_NAME)
+        if opencode_plan is not None:
+            _commit_opencode_plan(opencode_plan, created_dirs, opencode_restore)
         os.replace(state_tmp, state_path)
         _fail_point("after-state")
-        # R2 (PD-8/PD-5): retire derivatives whose source was removed from
-        # the origin — only the names the PREVIOUS manifest declared; foreign
-        # files are never touched. The generation is already published.
-        if derived_spec is not None:
-            for name in derived_spec[3]:
-                try:
-                    (derived_spec[0] / name).unlink(missing_ok=True)
-                except OSError:
-                    pass
         # The publication is complete: remove the transaction-owned files.
         # A staging directory THIS invocation created is dropped entirely
         # (no leftover artifact); a pre-existing one (recovery of an
@@ -6847,7 +6795,8 @@ def _publish_generation(
                 path.unlink(missing_ok=True)
             except OSError:
                 pass
-        for path in derived_committed + extra_committed:
+        _restore_opencode(opencode_restore)
+        for path in extra_committed:
             try:
                 path.unlink(missing_ok=True)
             except OSError:
@@ -8366,94 +8315,6 @@ def withdraw_transition(args: argparse.Namespace, project_root: Path) -> str:
     return "\n".join(lines) + "\n"
 
 
-def republish_agents(args: argparse.Namespace, project_root: Path) -> str:
-    """007-006 §Republicar: republish the project's derived agents (and their
-    manifest) from the resolved installed source, WITHOUT a packet.
-
-    It reuses the constructor and the publication guarantees the preparation
-    already has (`_build_derived_payloads`: permissions, accepted temporaries,
-    provenance, manifest, hand-modification detection and retirement of the
-    previously administered names), so it never re-derives a second way. It
-    touches NO cycle state, NO packet, NO policy and NO continuity (I5), and it
-    keeps the project owner's `model:` (lite 2026-11-10), inheriting the
-    installed one only when the owner set none (I6): the derivation changes
-    permissions, never a model, and the CLI never chooses one."""
-    with _ProjectLock(project_root):
-        cleanup_stale_transactions(project_root)
-        state = _load_json(_state_path(project_root),
-                           "project state")
-        # AJ1: the derived agents derive from the ACTIVE binding; a suspended
-        # unit is never selected implicitly, and a suspension has no binding.
-        _suspended_conflict(state, "republish the derived agents")
-        execution_document, execution_id = _resolve_active_execution(
-            project_root, state)
-        if execution_document.get("schema_version") != V2_SCHEMA_VERSION:
-            raise PolicyError(
-                "republish-agents requires the active v2 execution context: the accepted "
-                f"policy revision of execution {execution_id!r} cannot be verified "
-                "(007-006 §Republicar)")
-        # §Republicar: the bound execution and its ACCEPTED policy revision are
-        # verified as coherent before anything is derived; without a verifiable
-        # context/policy there is nothing to publish against (and the operation
-        # never creates a context nor accepts a policy by side effect).
-        _validate_v2_state(execution_document, state, project_root)
-        _ensure_policy_reconciled(project_root, execution_document)
-        derived_spec = _build_derived_payloads(project_root, execution_document)
-        if derived_spec is None:
-            raise PolicyError(
-                "republish-agents refused: there is no installed OpenCode agents source to "
-                "derive from "
-                f"({DERIVED_AGENTS_ENV}, the activation registry "
-                f"{_operational_relpath(project_root, ACTIVATION_REGISTRY_NAME)} "
-                f"or the default {_default_derived_source()}); the operation never claims a "
-                "republication it did not publish (007-006 §Republicar)")
-        derived_dir, payloads, manifest_bytes, retired = derived_spec
-        manifest_path = derived_dir / DERIVED_MANIFEST_NAME
-        # §Republicar/I4: matching bytes are a success WITHOUT rewriting the
-        # destination (its mtime stays); the whole set is computed before the
-        # publication so an error never leaves a partial set of derivatives.
-        derived_writes: list[tuple[Path, bytes]] = [
-            (derived_dir / name, payload) for name, payload in payloads
-            if not _same_bytes(derived_dir / name, payload)
-        ]
-        writes = list(derived_writes)
-        if not _same_bytes(manifest_path, manifest_bytes):
-            writes.append((manifest_path, manifest_bytes))
-        created: list[Path] = []
-        if writes and not derived_dir.exists():
-            created = _create_dirs_tracked(derived_dir)
-        try:
-            if writes:
-                _publish_owned_atomically(writes)
-        except (OSError, PolicyError):
-            _remove_empty_dirs(created)
-            raise
-        # R2/PD-8: only the names the PREVIOUS manifest declared are retired —
-        # a foreign file is never touched. The generation is already published.
-        for name in retired:
-            try:
-                (derived_dir / name).unlink(missing_ok=True)
-            except OSError:
-                pass
-    return (
-        f"republished derived agents for execution {execution_id} from "
-        f"{_describe_installation(_derived_source_dir(project_root))}\n"
-        f"published: {len(writes)} file(s); unchanged: "
-        f"{len(payloads) - len(derived_writes)} derivative(s); "
-        f"retired: {len(retired)}\n"
-        f"manifest: {DERIVED_RELPATH.as_posix()}/{DERIVED_MANIFEST_NAME}\n"
-    )
-
-
-def _same_bytes(path: Path, payload: bytes) -> bool:
-    """§Republicar/I4: whether the destination already carries exactly these
-    bytes (then it is not rewritten)."""
-    try:
-        return path.is_file() and path.read_bytes() == payload
-    except OSError:
-        return False
-
-
 def _resolve_evidence_digest(raw: str, label: str) -> tuple[str, str]:
     """PD-20: read `<path>[=<sha256>]` and DERIVE the digest from the current
     bytes, unless a 64-hex assertion follows the LAST `=`. Here the CLI only
@@ -9490,51 +9351,74 @@ def _read_optional_document(
     return document, None
 
 
-# The four legs the canonical check prints, in its own order (spec §2.3 c1):
-# the view NAMES the diverging leg by READING these lines, never by inferring
-# it from the verdict or its rc.
-VERSION_LEGS = ("project", "agents", "CLI", "claude-code")
+# The legs the canonical check prints, in its own order (020-002 PC-5: the retired
+# `project` leg is no longer one). The view NAMES the diverging leg by READING
+# these lines, never by inferring it from the verdict or its rc.
+VERSION_LEGS = ("agents", "CLI", "claude-code")
+_VERSION_EVIDENCE = re.compile(r"\s*(missing|empty|conflict):\s*(.*?)\s*$")
 
 
 def _version_legs(stdout: str) -> dict[str, str | None]:
     """Per-leg values the canonical check prints, read (never inferred)."""
     legs: dict[str, str | None] = {}
     for line in stdout.splitlines():
-        match = re.match(r"\s*(project|agents|CLI|claude-code):\s*(.*?)\s*$", line)
+        match = re.match(r"\s*(agents|CLI|claude-code):\s*(.*?)\s*$", line)
         if match is None:
             continue
         raw = match.group(2)
-        # An absent leg prints a parenthesized placeholder (`(none: …)`,
-        # `(no version.txt found)`, `(not detected: …)`): absence, not a version.
+        # An absent leg prints a parenthesized placeholder: absence, not a version.
         legs[match.group(1)] = None if not raw or raw.startswith("(") else raw
     return legs
 
 
-def _divergent_legs(legs: dict[str, str | None]) -> list[str]:
-    """The legs that diverge from the running installation (the `CLI` leg).
+def _version_evidence(stdout: str) -> list[str]:
+    """The named absence and conflict lines the check prints, read verbatim (020-002 PC-4)."""
+    return [line.strip() for line in stdout.splitlines() if _VERSION_EVIDENCE.match(line)]
 
-    Read from the printed values: a present leg whose version is not the CLI's
-    diverges. Only meaningful for a `DRIFT`, where project/agents/CLI are all
-    present (the check returns `UNKNOWN`/`NO-PROJECT-AGENTS` otherwise).
+
+def _divergent_legs(legs: dict[str, str | None], evidence: list[str]) -> list[str]:
+    """The surviving legs that diverge, supported by evidence (020-002 PC-6).
+
+    A leg diverges when its printed value differs from the CLI leg; the agents leg
+    also diverges when the check names a conflict between its copies, even when
+    its markers match CLI. With no CLI evidence no leg is named by majority: a
+    disagreement is evidence, not evidence of a culprit.
     """
     reference = legs.get("CLI")
-    if reference is None:
-        present = [value for value in legs.values() if value is not None]
-        reference = max(set(present), key=present.count) if present else None
-    return [leg for leg in VERSION_LEGS
-            if legs.get(leg) is not None and legs.get(leg) != reference]
+    divergent: list[str] = []
+    for leg in ("agents", "claude-code"):
+        value = legs.get(leg)
+        conflicted = leg == "agents" and any(line.startswith("conflict:") for line in evidence)
+        if conflicted or (reference is not None and value is not None and value != reference):
+            divergent.append(leg)
+    return divergent
+
+
+def _drift_named(legs: dict[str, str | None], evidence: list[str]) -> str:
+    """What a DRIFT cause names: the check's own lines and the leg values it printed.
+
+    Differing markers are evidence in themselves (020-002 F4), so the leg values
+    are named when the check printed them, never reduced to "no named evidence".
+    """
+    parts: list[str] = []
+    if evidence:
+        parts.append("; ".join(evidence))
+    printed = [f"{leg} {legs[leg]}" for leg in VERSION_LEGS if legs.get(leg)]
+    if printed:
+        parts.append("leg versions as printed: " + ", ".join(printed))
+    return "; ".join(parts) or "the check printed no leg value"
 
 
 def _version_verdict(project_root: Path) -> dict[str, Any]:
     """Reuse the canonical version check (spec §2.4) for the `version` field.
 
-    The single version check is the sibling `cdad-version-check.py`; any
-    non-zero rc reads as "not verified as coherent", never as ok (F6). The
-    projection is an ADDITIVE extension of 005-003 (§2.3 c1): the existing
-    `verdict`/`verified`/`cause` are conserved, and a `DRIFT` additionally names
-    the leg that diverges and — only for the verified `project` leg — what
-    resolves it. `UNKNOWN`/`NO-PROJECT-AGENTS` are ABSENCE (never incoherence):
-    their cause carries no resolution clause and reads differently from DRIFT.
+    The single version check is the sibling `cdad-version-check.py`; any non-zero
+    rc reads as "not verified as coherent", never as ok (F6). The projection keeps
+    `verdict`/`verified`/`cause`. A `DRIFT` names the surviving legs supported by
+    evidence; both `DRIFT` and `UNKNOWN` quote the check's own named absence and
+    conflict lines. `UNKNOWN` is absence of evidence: a conflict the check names
+    stays named apart from that absence, never folded into it. No repair is
+    offered: the check does not know one.
     """
     checker = Path(__file__).resolve().parent / "cdad-version-check.py"
     if not checker.is_file():
@@ -9554,37 +9438,32 @@ def _version_verdict(project_root: Path) -> dict[str, Any]:
             break
     projection: dict[str, Any] = {"verdict": verdict, "verified": proc.returncode == 0}
     if proc.returncode != 0:
+        evidence = _version_evidence(proc.stdout)
+        legs = _version_legs(proc.stdout)
         if verdict == "DRIFT":
-            divergent = _divergent_legs(_version_legs(proc.stdout))
+            divergent = _divergent_legs(legs, evidence)
             if divergent:
                 projection["divergent_legs"] = divergent
-            # The verified resolution is asserted ONLY when the diverging leg
-            # is `project` (spec §2.3 c1): the next `prepare` republishes the
-            # project's derived agents. Another leg gets no promise (inventing
-            # one would over-promise what `prepare` does not fix).
-            if divergent == ["project"]:
-                # 007-006 §Orientación y versión: the verified resolution names
-                # the INDEPENDENT verb (`republish-agents --project-root ROOT`,
-                # run with the installed script). It replaces the previous
-                # "the next `prepare` republishes…" promise: the project's
-                # derived agents can be republished without preparing another
-                # packet, and the other legs still get no promise.
-                projection["resolution"] = (
-                    "run `republish-agents --project-root ROOT` with the installed "
-                    "script (scripts/cdad_packet.py): it republishes the project's "
-                    "derived agents and their manifest from the resolved installed "
-                    "source, without preparing a packet — no `prepare` is needed and "
-                    "the cycle state is not touched (project-execution.md §10; "
-                    "orientation.md §4)")
             projection["cause"] = (
-                f"version not verified as coherent: the check reports a "
-                f"divergence (verdict {verdict}, rc {proc.returncode}); any "
-                "non-zero rc reads as not verified")
+                "version not verified as coherent: the check reports a divergence "
+                f"between installation sources (verdict DRIFT, rc {proc.returncode}): "
+                f"{_drift_named(legs, evidence)}")
         else:
-            projection["cause"] = (
-                f"version not verified: absence of a version marker or of "
-                f"derived agents (verdict {verdict}, rc {proc.returncode}); "
-                "absence, not incoherence")
+            absent = [line for line in evidence if not line.startswith("conflict:")]
+            conflicts = [line for line in evidence if line.startswith("conflict:")]
+            if conflicts:
+                # PC-6 / 020-002 F3: a conflict is a fact apart from absence; the
+                # cause never calls the whole picture "absence" when a conflict is named.
+                projection["cause"] = (
+                    "version not verified: installation version evidence is incomplete "
+                    f"(verdict {verdict}, rc {proc.returncode}); absent: "
+                    f"{'; '.join(absent) or 'no named absence'}; conflicting copies, "
+                    f"named apart: {'; '.join(conflicts)}")
+            else:
+                named = "; ".join(absent) if absent else "no named evidence"
+                projection["cause"] = (
+                    "version not verified: absence of installation version evidence "
+                    f"(verdict {verdict}, rc {proc.returncode}); absence, not incoherence: {named}")
     return projection
 
 
@@ -10655,14 +10534,6 @@ def build_parser() -> argparse.ArgumentParser:
                           help="annotation of the invocation; `--transition withdraw` "
                                "requires it as the mandatory motive (007-006)")
     register.add_argument("--by", metavar="ROLE")
-    # 007-006 §Republicar: the independent republication of the project's derived
-    # agents. It publishes NO packet and touches no cycle decision, so it is its
-    # own verb (never a `prepare` with a synthetic packet).
-    republish = commands.add_parser(
-        "republish-agents",
-        help="republish the project's derived agents and their manifest from the "
-             "resolved installed source, without a packet (007-006)")
-    republish.add_argument("--project-root")
     metric = commands.add_parser("validate-metric")
     metric.add_argument("--project-root")
     metric.add_argument("--record", required=True)
@@ -11458,9 +11329,6 @@ def main(argv: list[str] | None = None) -> int:
                 sys.stdout.write(withdraw_transition(args, project_root))
                 return 0
             sys.stdout.write(register_transition(args, project_root))
-            return 0
-        if args.command == "republish-agents":
-            sys.stdout.write(republish_agents(args, project_root))
             return 0
         if args.command == "prepare":
             if args.propose_policy:

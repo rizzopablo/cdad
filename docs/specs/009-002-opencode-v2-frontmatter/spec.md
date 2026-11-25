@@ -56,3 +56,11 @@ bytes (T5: despliega el staging tal cual).
   convertida que ya funciona y con un test estático de forma.
 - No se toca la política de permisos ni el contenido de los roles.
 - `install.sh --check` sobre un HOME ya convertido a V2 seguirá marcando drift hasta reinstalar: es esperado.
+
+## Amendment — 020-001 (2026-11-22)
+
+The project no longer carries agent frontmatter: the body, mode and model of an
+OpenCode agent are read from the installed agent the runtime loads (D11 as
+amended). The frontmatter contract applies to the installed agents; the project
+declares only `agents.<id>.permissions`, and the frontmatter parser is used to
+read the installed fixtures.

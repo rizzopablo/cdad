@@ -60,10 +60,13 @@ def _isolate_into(root: Path) -> None:
     (root / _MANAGED_DIRS["XDG_RUNTIME_DIR"]).chmod(0o700)
     # Origen global de agentes sembrado con los canónicos del repo
     # (copias, no symlinks): el camino por defecto usa bytes reales.
-    agents_dir = root / _MANAGED_DIRS["HOME"] / ".config" / "opencode" / "agents"
-    agents_dir.mkdir(parents=True, exist_ok=True)
-    for src in sorted((_REPO_ROOT / "agents").glob("*.md")):
-        shutil.copyfile(src, agents_dir / src.name)
+    for agents_dir in (
+        root / _MANAGED_DIRS["HOME"] / ".config" / "opencode" / "agents",
+        root / _MANAGED_DIRS["XDG_CONFIG_HOME"] / "opencode" / "agents",
+    ):
+        agents_dir.mkdir(parents=True, exist_ok=True)
+        for src in sorted((_REPO_ROOT / "agents").glob("*.md")):
+            shutil.copyfile(src, agents_dir / src.name)
     for key in _RETIRED_OVERRIDES:
         os.environ.pop(key, None)
     tempfile.tempdir = None

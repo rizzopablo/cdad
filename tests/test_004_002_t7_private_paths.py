@@ -166,7 +166,7 @@ def run_guard(root: Path, role: str, tool_name: str,
     )
 
 
-def root_clone(src: Path, tag: str) -> Path:
+def root_clone(src: Path, tag: str, *, with_record: bool = True) -> Path:
     """Copia del árbol del proyecto sintético (fixture, NO producto) para
     comparar derivados con y sin el campo (a'/d). Excluye .cdad (identidad
     y paquetes del primer proyecto) y resetea el state para que el clon sea
@@ -179,6 +179,12 @@ def root_clone(src: Path, tag: str) -> Path:
                                                   ".cdad",
                                                   ".cdad-execution"))
     write_state(dst, state_document())
+    if with_record:
+        source = src / ".cdad-execution" / "opencode-agents.json"
+        if source.exists():
+            target = dst / ".cdad-execution" / "opencode-agents.json"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
     return dst
 
 
@@ -214,12 +220,34 @@ class _P1Base(LayoutProject):
         )
 
 
-def verdict_maps(root: Path, probes: tuple[str, ...]) -> dict[str, str]:
+from _opencode_eval import agent_entries, leading_rules, verdict as block_verdict
+
+
+def published_derived(root: Path) -> dict:
+    config = json.loads((root / ".opencode" / "opencode.jsonc").read_text())
+    return {name + ".md": entry["permissions"]
+            for name, entry in config["agents"].items()}
+
+
+def require_derived(tc, root: Path, names: tuple[str, ...]) -> dict:
+    entries = published_derived(root)
+    tc.assertTrue(entries, "020-001: no hay entradas publicadas")
+    tc.assertEqual(sorted(set(names) - set(entries)), [])
+    return {name: leading_rules() + agent_entries(tc.agents_src / name) + entries[name]
+            for name in names}
+
+
+def verdict(rules, tool, probe):
+    return block_verdict(rules, tool, probe)
+
+
+def verdict_maps(root: Path, probes: tuple[str, ...], source: Path) -> dict[str, str]:
     """Veredictos read/edit de TODOS los derivados publicados, por sonda."""
     pub = published_derived(root)
     out: dict[str, str] = {}
-    for agent, blob in sorted(pub.items()):
-        text = blob.decode("utf-8") if isinstance(blob, bytes) else blob
+    for agent in sorted(p.name for p in source.glob("cdad-*.md")):
+        blob = pub.get(agent, [])
+        text = leading_rules() + agent_entries(source / agent) + blob
         for tool in ("read", "edit"):
             for probe in probes:
                 out[f"{agent}:{tool}:{probe}"] = verdict(text, tool, probe)
@@ -227,8 +255,10 @@ def verdict_maps(root: Path, probes: tuple[str, ...]) -> dict[str, str]:
 
 
 def byte_deriveds(root: Path) -> dict[str, bytes]:
-    return {n: (b if isinstance(b, bytes) else b.encode("utf-8"))
-            for n, b in published_derived(root).items()}
+    return {
+        "config": (root / ".opencode" / "opencode.jsonc").read_bytes(),
+        "record": (root / ".cdad-execution" / "opencode-agents.json").read_bytes(),
+    }
 
 
 # ------------------------------------------------------------------- (a)
@@ -307,7 +337,7 @@ class TestP1VerdictMapUnchanged(_P1Base):
         base = byte_deriveds(self.root)
         self.assertTrue(base,
                         msg="precondición: prepare no publicó derivados")
-        base_maps = verdict_maps(self.root, probes)
+        base_maps = verdict_maps(self.root, probes, self.agents_src)
 
         root2 = root_clone(self.root, "map")
         self.remove_private(root2)  # idempotente: sin el campo en la base
@@ -316,7 +346,7 @@ class TestP1VerdictMapUnchanged(_P1Base):
         self.assertEqual(
             second.returncode, 0,
             msg=f"precondición private_paths: {second.stdout} {second.stderr}")
-        got_maps = verdict_maps(root2, probes)
+        got_maps = verdict_maps(root2, probes, self.agents_src)
         self.assertEqual(
             sorted(got_maps), sorted(base_maps),
             msg="P-1(a'): los mapas comparados no cubren las mismas "
@@ -465,9 +495,9 @@ class TestP1WithoutFieldByteIdentical(_P1Base):
     LAYOUT = "conventional"
 
     def test_p1_without_field_deriveds_byte_identical(self) -> None:
-        """(d): dos proyectos con el MISMO layout y la política SIN
-        private_paths publican derivados byte-idénticos (regresión de
-        compatibilidad del campo opcional)."""
+        """PC-2/PC-10: dos proyectos equivalentes sin private_paths publican
+        config y registro byte-idénticos. Sin este test el usuario podría
+        recibir permisos distintos para políticas equivalentes."""
         proc = self.prepare()
         self.assertEqual(
             proc.returncode, 0,
@@ -477,6 +507,9 @@ class TestP1WithoutFieldByteIdentical(_P1Base):
             base, msg="precondición: prepare no publicó derivados")
 
         root2 = root_clone(self.root, "byte")
+        # Two independent publications, not a no-op over a copied render.
+        (root2 / ".opencode" / "opencode.jsonc").unlink()
+        (root2 / ".cdad-execution" / "opencode-agents.json").unlink()
         second = self.prepare_on(root2, objective="P-1 compatibilidad")
         self.assertEqual(
             second.returncode, 0,
@@ -561,9 +594,18 @@ class TestP1PrivateDirWithoutGlobCoversSubtree(_P1Base):
                             f"de OpenCode, como ya lo hace el guard CC "
                             f"(_is_private_path); veredicto findLast pd10")
         # Control de no-sobre-captura: entrada simple 'tests/x'.
-        root2 = root_clone(self.root, "sglob")
+        root2 = root_clone(self.root, "sglob", with_record=False)
         self.remove_private(root2)  # idempotente: base no lleva el campo
         self.apply_private(root2, [PLAIN_ENTRY])
+        refused = self.prepare_on(root2, objective="F2 clone without record")
+        self.assertNotEqual(refused.returncode, 0)
+        diagnostic = refused.stdout + refused.stderr
+        self.assertRegex(diagnostic, r"(?i)no render record|render record.*missing")
+        self.assertRegex(diagnostic, r"(?i)restore the record|remove the entry")
+        import shutil
+        record = root2 / ".cdad-execution" / "opencode-agents.json"
+        record.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(self.root / ".cdad-execution" / "opencode-agents.json", record)
         second = self.prepare_on(root2, objective="F-P1 no sobre-captura")
         self.assertEqual(
             second.returncode, 0,
@@ -672,35 +714,8 @@ R3_ENTRY = "tests/x/"
 R3_PROBE = "tests/x/a.py"
 
 
-def _v2_permission_verdict(derived_text: str, tool: str, probe: str) -> str:
-    """Evalúa la última regla V2 aplicable a una ruta, sin aceptar V1."""
-    fm = frontmatter(derived_text)
-    if not fm.startswith("---\n"):
-        raise AssertionError(
-            f"P-1(g)/R1: frontmatter sin delimitador '---' inicial: "
-            f"{fm[:80]!r}")
-    body = fm[len("---\n"):-len("---\n")]
-    if _yaml is not None:
-        try:
-            data = _yaml.safe_load(body)
-        except _yaml.YAMLError as exc:
-            raise AssertionError(
-                f"P-1(g)/R1: el frontmatter publicado NO es YAML válido "
-                f"(yaml.safe_load): {exc}") from exc
-        if not isinstance(data, dict):
-            raise AssertionError(
-                f"P-1(g)/R1: el frontmatter no parsea a un mapa YAML: "
-                f"{type(data).__name__}")
-        assert "permission" not in data, "P-1(g)/R1: legacy V1 permission key remains"
-        assert isinstance(data.get("permissions"), list), (
-            "P-1(g)/R1: permissions must be a V2 list")
-    entries = v2_permissions(derived_text)
-    matching = [entry for entry in entries
-                if entry.get("action") in (tool, "*")
-                and re.fullmatch(glob_to_regex(entry.get("resource", "")), probe)]
-    if not matching:
-        return "allow"
-    return matching[-1]["effect"]
+def _v2_permission_verdict(rules, tool: str, probe: str) -> str:
+    return block_verdict(rules, tool, probe)
 
 
 class TestP1Rf2DerivedFrontmatterValidYaml(_P1Base):
@@ -711,9 +726,8 @@ class TestP1Rf2DerivedFrontmatterValidYaml(_P1Base):
     LAYOUT = "conventional"
 
     def test_p1_rf2_yaml_valid_and_permission_map_denies_private(self) -> None:
-        """(g) R1: cada derivado publicado con private_paths parsea con
-        yaml.safe_load y las reglas V2 read/edit cuyo veredicto efectivo
-        findLast para la ruta privada es deny."""
+        """PC-4: cada rol con entrada niega read/edit del path privado.
+        Sin este test el usuario podría exponer un archivo marcado privado."""
         self.apply_private(self.root, [SECRET])
         proc = self.prepare()
         self.assertEqual(

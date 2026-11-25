@@ -109,16 +109,10 @@ from test_004_002_t5_runtime import (  # noqa: E402
     AGENTS_ENV,
     CLI_ENV,
     LayoutProject,
-    assert_no_search_path_entries,
     prepare_args,
-    published_derived,
-    require_derived,
     run_guard,
 )
-from pd10_permission_semantics import (  # noqa: E402
-    perm_map,
-    verdict,
-)
+from _opencode_eval import agent_entries, leading_rules, verdict  # noqa: E402
 from test_opencode_read_map_and_steps import glob_to_regex  # noqa: E402
 
 TEST_WRITER = "cdad-test-writer.md"
@@ -150,13 +144,53 @@ def undeclared_convention_rules(
     por diseño)."""
     flagged: list[tuple[str, str, str]] = []
     for tool in ("read", "edit"):
-        for pattern, verb in perm_map(agent_text, tool):
+        for pattern, verb in ((r["resource"], r["effect"]) for r in agent_text if r["action"] == tool):
             if pattern == "*":
                 continue
             if any(re.fullmatch(glob_to_regex(pattern), probe)
                    for probe in probes):
                 flagged.append((tool, pattern, verb))
     return flagged
+
+
+def published_derived(root):
+    config = json.loads((root / ".opencode/opencode.jsonc").read_text())
+    return {name + ".md": entry["permissions"]
+            for name, entry in config["agents"].items()}
+
+
+def require_derived(tc, root, names):
+    blocks = published_derived(root)
+    tc.assertTrue(blocks, "prepare must publish permissions")
+    tc.assertEqual(sorted(set(names) - set(blocks)), [])
+    source = getattr(tc, "installed_agents_dir", None) or tc.agents_src
+    return {name: leading_rules() + agent_entries(source / name) + blocks[name]
+            for name in names}
+
+
+def assert_no_search_path_entries(tc, root, source, probes):
+    # Contract §2: reset, then leading rules, then derived maps, then D7.
+    for name, block in published_derived(root).items():
+        installed = agent_entries(source / name)
+        actions = ("read", "grep", "glob")
+        reset = [r for action in actions for r in installed if r["action"] == action]
+        reset_actions = {r["action"] for r in reset}
+        leading = [r for r in leading_rules()
+                   if r["action"] in reset_actions and r["resource"] != "*"]
+        expected_reset = [dict(r, effect="allow") for r in reset]
+        tc.assertEqual(block[:len(expected_reset)], expected_reset)
+        tc.assertEqual(block[len(expected_reset):len(expected_reset) + len(leading)],
+                       leading)
+        tc.assertEqual(block[-1], {"action": "edit",
+                                   "resource": ".opencode/opencode.jsonc",
+                                   "effect": "deny"})
+        region = block[len(reset) + len(leading):-1]
+        for tool in ("grep", "glob"):
+            flagged = [r["resource"] for r in region if r["action"] == tool
+                       and any(re.fullmatch(glob_to_regex(r["resource"]), p)
+                               for p in probes)]
+            with tc.subTest(agent=name, tool=tool):
+                tc.assertEqual(flagged, [], f"W-2 derived region: {flagged}")
 
 
 class PerlLayoutProject(LayoutProject):
@@ -607,7 +641,7 @@ class TestPd9NoSearchPathEntries(PerlLayoutProject):
             MAIN, CGI, BASIC, HELPER, f"{TEST_TREE}/secret.local",
             "docs", "docs/w2_probe",
         )
-        assert_no_search_path_entries(self, pub, probes)
+        assert_no_search_path_entries(self, self.root, self.agents_src, probes)
 
 
 if __name__ == "__main__":

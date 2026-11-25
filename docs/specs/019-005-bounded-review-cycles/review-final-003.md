@@ -35,9 +35,9 @@ La evidencia nueva conserva los despachos y las respuestas de los receptores, pe
 
 ## Evidencia operativa
 
-En `<repo>`:
+En `/home/<user>/clawd/projects/cdad/cdad`:
 
-- `python3 ~/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-request --project-root "$PWD" --request .cdad/packets/019-005-bounded-review-cycles-reviewer-review-005/REQUEST.json` y `validate-packet` con esa solicitud y su `PACKET.md`: sin diagnóstico.
+- `python3 /home/<user>/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-request --project-root "$PWD" --request .cdad/packets/019-005-bounded-review-cycles-reviewer-review-005/REQUEST.json` y `validate-packet` con esa solicitud y su `PACKET.md`: sin diagnóstico.
 - `render --route C` produjo una identificación coincidente con la recibida.
 - `git status --short`: `M docs/.cdad-state.json`, modificación preexistente.
 - `git log -1 --oneline`: `2848e73a docs: complete trajectory with audit, late item and recursion receivers`.

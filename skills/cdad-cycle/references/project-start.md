@@ -202,33 +202,33 @@ never waiting in silence for a resolution.
 
 ## 10. One version check
 
-Before trusting a session, run **one** command to learn whether the **project**,
-the **agents** and the **CLI** are the same version:
+Before trusting a session, run **one** command to learn whether the **agents** the
+runtime loads, the **CLI** and the **Claude Code** agents (when present) come from
+the same installation version:
 `python3 <skill-dir>/scripts/cdad-version-check.py --project-root "$PWD"`.
 
-It reads the version the project's derived agents recorded
-(`.opencode/agents/.cdad-derived.json` → `source_version`) and compares it with
-the version declared by the installed product (the `version.txt` marker at the
-installation root of the tree that hosts each piece — the same bytes behind the
-agents and the CLI). It prints exactly one of four verdicts, each with its own
-exit code; **only `COHERENT` is "ok"**:
+It reads the `version.txt` marker of each installation that supplies the pieces and
+compares them. It prints exactly
+one of three verdicts, each with its own exit code; **only `COHERENT` is "ok"**:
 
 | Verdict | rc | Meaning |
 |---|---|---|
-| `COHERENT` | 0 | project, agents and CLI share the same version |
-| `DRIFT` | 1 | the three are NOT the same version |
-| `NO-PROJECT-AGENTS` | 4 | nothing loaded yet to compare (version NOT verified) |
-| `UNKNOWN` | 3 | an installation marker is missing (version NOT verified) |
+| `COHERENT` | 0 | the compared legs share one version and no agent conflicts |
+| `DRIFT` | 1 | **incoherencia**: with all contributing markers present, the versions differ, or the same agent id has different content in two sources. Conflict lines stay visible under `UNKNOWN`: a missing marker yields `UNKNOWN` even when a same-id conflict exists |
+| `UNKNOWN` | 3 | **ausencia**: required evidence is missing (a marker, or any CDAD agent); the version is NOT verified |
 
 A consumer that checks `$?` must treat **any non-zero** code as "version not
-verified as coherent", never as ok.
+verified as coherent", never as ok. A project carries no version pin to compare:
+its absence is not a finding.
 
-**After a methodology-version change.** When an observed methodology-version change
-is detected (the recorded `source_version` differs from the installed one), read
-`<skill-dir>/references/layout-migration.md` and prepare a fresh assignment before
-any dispatch. An unmigrated project (legacy `.cdad/project-layout.json`, a schema-1
-declaration, or a populated `.cdad/`) receives that guide's CLI refusal first;
-follow it before any operational write.
+**Layout migration.** When a layout incoherence is **observed in the project now**
+and matches one of the causes that `<skill-dir>/references/layout-migration.md`
+names, read that guide and prepare a fresh assignment before any dispatch. An
+unmigrated project (legacy `.cdad/project-layout.json`, a schema-1 declaration, or
+a populated `.cdad/`) receives that guide's CLI refusal first; follow it before any
+operational write. The trigger is the observation,
+never history: missing version evidence (`UNKNOWN`) is not by itself proof of a
+changed layout.
 
 The check is honest about its boundary: the
 CLI marker is read only at the installation root of the tree that hosts this
@@ -243,8 +243,8 @@ marker of the installation root behind the Claude Code agents — resolved from 
 project's activation registry when present, otherwise from the runtime's global
 Claude Code agents directory — takes part in the verdict **only when such an
 installation is detectable**, and declares the absence otherwise (without
-changing the four verdicts or their exit codes). It never crosses an installation
-boundary and never reads the OpenCode derived manifest to infer that side. The
+changing the three verdicts or their exit codes). It never crosses an installation
+boundary and never infers that side from the project. The
 leg's rules and output are **owned by the 005-004 contract (PD-3)** and
 **referenced** here, not restated.
 

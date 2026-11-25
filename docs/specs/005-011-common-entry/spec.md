@@ -394,3 +394,26 @@ declarados). Sin CI, sin WebUI, sin sandbox, sin plataforma de jobs; **sin tocar
 La firma de la aprobación y sus hashes están registrados en `docs/.cdad-state.json` (`stage_history`, `stage: specification`, con `contract_path`/`contract_sha256` y `plan_path`/`plan_sha256`).
 
 Status: Approved by orchestrator OpenCode (epic-005 delegated HITL) on 2026-10-13
+
+
+## Enmienda 020-002 (2026-11-22) — la pata `project` y su reparación se retiran
+
+Aprobada en `020-002-retire-derived-pins-and-migrate` §3. El ejemplo que motiva
+§1 y el paréntesis de (c) quedan **superseded**: «un DRIFT legítimo (agentes
+derivados del proyecto anteriores a la instalación, que el próximo `prepare`
+republica)» ya no describe ningún caso, porque el veredicto no tiene pata
+`project` y `prepare` no publica agentes (PC-2/PC-5). `NO-PROJECT-AGENTS` y su
+`rc=4` se retiran con esa pata.
+
+La promesa de (c) se conserva en su parte verificable, y la de **«qué lo resuelve»
+queda superseded**: ante `DRIFT` la vista nombra la pata que diverge y su causa,
+con la evidencia que la sostiene —las patas supervivientes son agents, CLI y
+claude-code, y un conflicto entre copias instaladas se nombra con su id y ambas
+raíces—, sin inferir un culpable por mayoría y **sin ofrecer una reparación**,
+porque el comprobador no conoce ninguna (el docstring de status lo declara: «No
+repair is offered»). La distinción entre **ausencia** (`UNKNOWN`) e
+**incoherencia** (`DRIFT`) sigue vigente.
+
+Los contratos de entrada común, siguiente acción y resolución de `--project-root`
+quedan intactos, igual que las rutas `prepared` → despacho y `dispatched` →
+reconciliación, con `--replace-packet` como rama condicional.

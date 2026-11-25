@@ -148,12 +148,13 @@ if str(_SCRIPT_DIR) not in sys.path:
 
 import cdad_delegate  # noqa: E402
 import cdad_layout  # noqa: E402
+import cdad_packet  # noqa: E402
 import cdad_result  # noqa: E402
 
 DESTINATION_ID = "opencode"
-# The derived agents the project publishes under this relpath (I9): their
-# presence gates dispatch (PD-3); their `mode:` no longer does.
-DERIVED_AGENTS_RELPATH = Path(".opencode") / "agents"
+# The project's OpenCode permissions config (020-001 D1/D4): an owned
+# `agents.<id>` entry here lets the packet's agent dispatch without any copy.
+OPENCODE_CONFIG_RELPATH = Path(".opencode") / "opencode.jsonc"
 PACKET_CLI_NAME = "cdad_packet.py"
 RESULT_CLI_NAME = "cdad_result.py"
 PACKET_INSTRUCTIONS_NAME = "common.md"
@@ -442,28 +443,63 @@ def _packet_agent(request: dict[str, Any], role: str) -> tuple[str, str | None]:
         f"never an inferred value (§2.7/PD-14)")
 
 
-def _check_derived_agent_published(project_root: Path, agent: str) -> str | None:
-    """Verify the derived agent of the packet is published (PD-3/PD-14).
+def _owned_entry_present(project_root: Path, agent: str) -> bool:
+    """True when `opencode.jsonc` carries an `agents.<agent>` object.
 
-    Returns `None` when the derived agent is published, or an actionable
-    diagnosis that names the missing agent (fail closed BEFORE dispatching).
-
-    PD-3: the derived entry's `mode:` NO LONGER conditions the dispatch (the
-    installed runtime accepts `mode: subagent` as a non-interactive CLI entry);
-    the barrier is the durable identity
-    (`session_v2.agent == <agent of the packet>`), verified once the session is
-    correlated. A missing derived agent is still a pre-dispatch fail-closed
-    fact and NEVER falls back to a generic non-Cdad agent.
+    Never sufficient for dispatch (amended PC-15, review F-1): the entry carries
+    permissions but not the body. It only lets the refusal name the entry that
+    does not replace the body. An unreadable or unparseable config is not an
+    owned entry here; prepare refuses such a config itself (F3).
     """
-    entry = project_root / DERIVED_AGENTS_RELPATH / f"{agent}.md"
-    if entry.is_file():
+    config = project_root / OPENCODE_CONFIG_RELPATH
+    try:
+        document = json.loads(config.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    agents = document.get("agents") if isinstance(document, dict) else None
+    return isinstance(agents, dict) and isinstance(agents.get(agent), dict)
+
+
+def _installed_agent_present(project_root: Path, agent: str) -> bool:
+    """True when the D11 source holds `<agent>.md` (the body; D10, amended PC-15).
+
+    The source is the one `prepare` resolves (`CDAD_OPENCODE_AGENTS_DIR`, else
+    the XDG+HOME union), shared from the packet CLI and never re-derived here.
+    """
+    return any(
+        (directory / f"{agent}.md").is_file()
+        for directory in cdad_packet._opencode_agents_sources(project_root))
+
+
+def _check_derived_agent_published(project_root: Path, agent: str) -> str | None:
+    """Verify the packet's agent can be dispatched, before dispatching (D10/PC-15).
+
+    Returns `None` when the agent is accepted, or an actionable diagnosis that
+    names it (fail closed BEFORE dispatching). The agent is accepted only when
+    `<agent>.md` is installed in the D11 source (amended PC-15, review F-1). An
+    owned `agents.<agent>` entry alone is never accepted: it carries permissions
+    but not the body, and without the body the runtime builds an allow-all
+    primary agent under the CDAD name. `.opencode/agents/` is NOT a precondition
+    (D4 retired those copies).
+
+    PD-3: the derived entry's `mode:` does not condition the dispatch; the
+    barrier is the durable identity (`session_v2.agent == <agent of the
+    packet>`), verified once the session is correlated. A missing agent NEVER
+    falls back to a generic non-Cdad agent.
+    """
+    if _installed_agent_present(project_root, agent):
         return None
+    entry_note = ""
+    if _owned_entry_present(project_root, agent):
+        entry_note = (
+            f" The owned `agents.{agent}` entry in "
+            f"{OPENCODE_CONFIG_RELPATH.as_posix()} does not replace the body: "
+            f"it is not accepted without {agent}.md installed.")
     return (
-        f"the derived agent {agent!r} is not published: expected {agent}.md "
-        f"under {DERIVED_AGENTS_RELPATH.as_posix()}/ (published by prepare, "
-        f"I9). Refusing to dispatch a non-interactive session and refusing "
-        f"any fallback to a generic non-Cdad agent; publish the derived agent "
-        f"before delegating.")
+        f"the agent {agent!r} is not available: no {agent}.md in the agents "
+        f"source.{entry_note} Refusing to dispatch a non-interactive session and "
+        f"refusing any fallback to a generic non-Cdad agent; install the agent "
+        f"body before delegating (prepare alone does not install it).")
 
 
 def _durable_identity_verdict(row: dict[str, Any],

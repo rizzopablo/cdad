@@ -106,7 +106,7 @@ def _bootstrap_v2_carrier() -> dict:
                 {
                     "feature": FEATURE_ID,
                     "stage": "specification",
-                    "approved_by": "<owner>",
+                    "approved_by": "Pablo",
                     "approved_at": "2026-09-29T00:00:00Z",
                     # 005-001 T1 (D3): forma pineada — path + sha256 del
                     # contrato del fixture (migración mecánica del RED).
@@ -116,7 +116,7 @@ def _bootstrap_v2_carrier() -> dict:
                     ).hexdigest(),
                 }
             ],
-            "approver": "<owner>",
+            "approver": "Pablo",
             "last_updated": "2026-09-29T00:00:00Z",
             "execution": None,
             "active_packet": None,
@@ -196,7 +196,7 @@ def state_document(
     spec_entry = {
         "feature": FEATURE_ID,
         "stage": "specification",
-        "approved_by": "<owner>",
+        "approved_by": "Pablo",
         "approved_at": "2026-09-29T00:00:00Z",
     }
     if contract_sha256 is not None:

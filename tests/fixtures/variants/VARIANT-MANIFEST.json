@@ -1,0 +1,81 @@
+{
+  "provenance": {
+    "base": "docs/specs/020-001-project-permissions-in-config/fixtures/installed-agents",
+    "captured_at": "2026-11-21",
+    "method": "byte copy of one captured installed agent with one rule injected at the end of its permissions block; installed under the base agent's file name by the test fixture"
+  },
+  "variants": {
+    "action-star-after-owned": {
+      "base": "cdad-test-writer.md",
+      "injected_rule": "- action: *\n    resource: src/x.py\n    effect: deny",
+      "overlay_as": "cdad-test-writer.md",
+      "sha256": "7484a3106ce6dc18ed0c18cada07df63d20ea3ce28929ef2101f702deec0381a"
+    },
+    "catchall-glob-allow": {
+      "base": "cdad-test-writer-odoo.md",
+      "injected_rule": "- action: glob\n    resource: *\n    effect: allow",
+      "overlay_as": "cdad-test-writer-odoo.md",
+      "sha256": "b498202170dc3d7baa1c53df89405e2d482b9df7b11f31e4ed8259b4aea321dd"
+    },
+    "catchall-glob-ask": {
+      "base": "cdad-test-writer-odoo.md",
+      "injected_rule": "- action: glob\n    resource: *\n    effect: ask",
+      "overlay_as": "cdad-test-writer-odoo.md",
+      "sha256": "b3a3abb17b6feed7115e5f6051b5b093aabfde5e076b78bcf7f70bb62260fd92"
+    },
+    "catchall-glob-deny": {
+      "base": "cdad-test-writer-odoo.md",
+      "injected_rule": "- action: glob\n    resource: *\n    effect: deny",
+      "overlay_as": "cdad-test-writer-odoo.md",
+      "sha256": "49e3fd2ca863d5f968168e18ae5c06a00faa83f4535353382b643ec680bd800f"
+    },
+    "catchall-grep-allow": {
+      "base": "cdad-test-writer.md",
+      "injected_rule": "- action: grep\n    resource: *\n    effect: allow",
+      "overlay_as": "cdad-test-writer.md",
+      "sha256": "dae5c4043ab94c674f50a19ea912a06974423c53996892441e105001a4fb2cc2"
+    },
+    "catchall-grep-ask": {
+      "base": "cdad-test-writer.md",
+      "injected_rule": "- action: grep\n    resource: *\n    effect: ask",
+      "overlay_as": "cdad-test-writer.md",
+      "sha256": "766501e575f16ed5d2a0add066b14f412d95179535ca6644f4e27ca2fba8a260"
+    },
+    "catchall-grep-deny": {
+      "base": "cdad-test-writer.md",
+      "injected_rule": "- action: grep\n    resource: *\n    effect: deny",
+      "overlay_as": "cdad-test-writer.md",
+      "sha256": "9fc2d293a02601cc6119e02e8637fca81268e06114274a8912aaa69818bf2aba"
+    },
+    "catchall-read-allow": {
+      "base": "cdad-test-writer.md",
+      "injected_rule": "- action: read\n    resource: *\n    effect: allow",
+      "overlay_as": "cdad-test-writer.md",
+      "sha256": "2b2597f78ba0da268457a73997355acc2bc16e0e464b7c6ddc9a3405f14a5a87"
+    },
+    "catchall-read-ask": {
+      "base": "cdad-test-writer.md",
+      "injected_rule": "- action: read\n    resource: *\n    effect: ask",
+      "overlay_as": "cdad-test-writer.md",
+      "sha256": "c5edaeb18f954ac4b90932d35d31e78eda603c4f7e36ffc0321842d0900456af"
+    },
+    "catchall-read-deny": {
+      "base": "cdad-test-writer.md",
+      "injected_rule": "- action: read\n    resource: *\n    effect: deny",
+      "overlay_as": "cdad-test-writer.md",
+      "sha256": "e3ecf5696aa4816ea592412ab44dfd7339b983926d6f24659ef907e36dea836b"
+    },
+    "rule-less-with-grep": {
+      "base": "cdad-architect.md",
+      "injected_rule": "- action: grep\n    resource: src/**\n    effect: deny",
+      "overlay_as": "cdad-architect.md",
+      "sha256": "cffbfd32d0bb9c2079ae4b86e8a32f70402a9c3ad8d06520f31737b3f9cf63c0"
+    },
+    "write-ask": {
+      "base": "cdad-test-writer.md",
+      "injected_rule": "- action: write\n    resource: src/**\n    effect: ask",
+      "overlay_as": "cdad-test-writer.md",
+      "sha256": "f6795653734b17f89a9d59f3efc4e6c88f0dc52b971c756393bbc411675274dd"
+    }
+  }
+}

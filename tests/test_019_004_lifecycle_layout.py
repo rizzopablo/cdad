@@ -322,7 +322,7 @@ def _adopt_cdad_methodology(fx) -> None:
         "docs/epics/", "cdad/epics/"))
     epic = doc["active_epic"]
     doc["epic_history"] = [
-        {"epic": epic, "stage": "epic-plan", "approved_by": "<owner>"}]
+        {"epic": epic, "stage": "epic-plan", "approved_by": "Pablo"}]
     state_path.write_text(json.dumps(doc), encoding="utf-8")
     plan = root / "cdad" / "epics" / epic / "plan.md"
     plan.parent.mkdir(parents=True, exist_ok=True)
@@ -398,7 +398,7 @@ def _materialize(fx, target: str):
         "execution_id": fx.execution_id,
         "packet_id": fx.packet_id,
         "receipt_sha256": hashlib.sha256(receipt.read_bytes()).hexdigest(),
-        "authorized_by": "<owner> (HITL delegada)",
+        "authorized_by": "Pablo (HITL delegada)",
         "authority_ref": AUTHORITY_REF,
         "approval_effect": False,
         "copies": [{"part": "role-report", "target": target,

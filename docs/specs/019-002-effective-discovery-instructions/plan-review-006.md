@@ -24,7 +24,7 @@ Las promesas A–F requieren producto y evidencia de ejecución aún inexistente
 
 ## Comandos y resultados principales
 
-Ejecutados desde `<repo>`:
+Ejecutados desde `/home/<user>/clawd/projects/cdad/cdad`:
 
 ```text
 python3 scripts/cdad_packet.py validate-request ...        → rc=0, sin diagnóstico

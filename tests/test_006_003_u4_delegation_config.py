@@ -608,6 +608,9 @@ class DelegationAdapterCase(AdapterCase):
                       destination: str = "opencode") -> subprocess.CompletedProcess:
         home = Path(self._tmp) / "home"
         home.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(Path(__file__).parent / "fixtures" / "installed-agents",
+                        config_home / "opencode" / "agents",
+                        dirs_exist_ok=True)
         env = {
             **os.environ,
             "XDG_CONFIG_HOME": str(config_home),
