@@ -3,7 +3,7 @@
 ### 1. Dispatch validation (Route C, explicit file backup)
 
 - Received text written exactly as received to a temp file, then:
-  - `python3 /home/<user>/.agents/skills/cdad-cycle/scripts/cdad_packet.py intake --project-root /home/<user>/clawd/projects/cdad/cdad --received <tmp>/received.txt` → `{"schema_version": 1, "validation": "structural-dispatch", "route": "C", "packet_id": "020-001-project-permissions-in-config-test-writer-red-001", "execution_id": "exec-020-001-project-permissions-in-config-001", ...}`
+  - `python3 /home/<user>/.agents/skills/cdad-cycle/scripts/cdad_packet.py intake --project-root /home/<user>/<workspace>/projects/cdad/cdad --received <tmp>/received.txt` → `{"schema_version": 1, "validation": "structural-dispatch", "route": "C", "packet_id": "020-001-project-permissions-in-config-test-writer-red-001", "execution_id": "exec-020-001-project-permissions-in-config-001", ...}`
   - `validate-request` → rc=0; `validate-packet` → rc=0.
   - `render --request REQUEST.json` diffed against the published `PACKET.md` → **byte-identical**.
   - `sha256sum docs/specs/020-001-project-permissions-in-config/spec.md` → `975d61f9…58ba766c` = the packet contract.

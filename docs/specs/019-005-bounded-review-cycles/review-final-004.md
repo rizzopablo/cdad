@@ -34,7 +34,7 @@ Por otra parte, `evidence/round-history.md:3–8` declara la verificación final
 
 ## Evidencia operativa
 
-En `/home/<user>/clawd/projects/cdad/cdad`:
+En `/home/<user>/<workspace>/projects/cdad/cdad`:
 
 - `python3 /home/<user>/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-request --project-root "$PWD" --execution-context .cdad/executions/exec-019-005-bounded-review-cycles-001/execution.json --request .cdad/packets/019-005-bounded-review-cycles-reviewer-review-006/REQUEST.json` — sin diagnóstico.
 - `validate-packet` con el mismo contexto y solicitud y el `PACKET.md` identificado — sin diagnóstico.

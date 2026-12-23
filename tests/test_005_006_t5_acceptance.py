@@ -96,7 +96,7 @@ PLAN_FILE = f"docs/epics/{EPIC_ID}/plan.md"
 SPEC_BYTES = b"# Spec fixture (005-006 T5)\n"
 SPEC_SHA256 = hashlib.sha256(SPEC_BYTES).hexdigest()
 
-APPROVER = "Pablo"
+APPROVER = "<owner>"
 APPROVED_AT = "2026-10-10T00:00:00Z"
 OBJECTIVE = "005-006 T5 PD-16/R1: primer encargo preparado y despachable"
 EXEC_ID = "exec-005-006-t5-resume-no-checkpoint-001"

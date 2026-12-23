@@ -1,6 +1,6 @@
 # Plan — 020-002 retire-derived-pins-and-migrate
 
-**Status: Approved by the CDAD orchestrator under Pablo's delegated HITL for epic-020 on 2026-11-22**, together with `spec.md`; the author does not approve its own plan. The draft family ran 4 rounds of ceiling 4 (§5 records the authorized round 4).
+**Status: Approved by the CDAD orchestrator under <owner>'s delegated HITL for epic-020 on 2026-11-22**, together with `spec.md`; the author does not approve its own plan. The draft family ran 4 rounds of ceiling 4 (§5 records the authorized round 4).
 
 ## 1. Feature ficha
 

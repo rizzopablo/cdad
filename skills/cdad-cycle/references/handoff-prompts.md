@@ -94,7 +94,11 @@ If the environment has `cdad-*` sub-agents installed, invoke the role through
 **the native mechanism that the orchestrator agent of your runtime declares**
 (its `delegation` section: the dispatch tool, the role→sub-agent mapping and how
 the packet is passed). For a prepared execution, the Task prompt is the renderer
-stdout unchanged. The adaptations below apply only to the legacy flow:
+stdout unchanged, except for the inert attempt preamble line required by native
+child result recovery (021-004, below): that line is added outside the canonical
+packet or the Route C identification when recovery is required. The bullet
+adaptations below apply only to the legacy flow; the recovery section applies to
+native dispatches:
 
 For an OpenCode coordinator in a parent directory, see the
 [nested-project native child example](sub-agent-strategies.md#native-child-when-the-project-root-is-nested).
@@ -107,6 +111,48 @@ It relocates an initialization-only child before canonical packet delivery.
 
 The per-role templates below remain the content source; the
 difference is ONLY the delivery mechanism (native dispatch vs new chat).
+
+### Native child result recovery (021-004)
+
+For a native dispatch whose result will be recorded from the runtime store:
+
+1. **Construct the inert attempt preamble.** Choose a fresh attempt identifier
+   before dispatching and include exactly one line `CDAD native attempt:
+   <attempt-id>` in the dispatch preamble, outside the canonical packet (Route
+   A) or the Route C identification. The line is correlation evidence only and
+   grants no authority; never put it inside the packet or the identification.
+2. **Retain the returned identity and instant.** Keep the exact child session
+   ID returned by the native dispatch, the dispatching parent session ID and
+   the pre-dispatch instant (`--since`, ISO) together with the attempt id.
+3. **Recover after completion, before the next packet.** Invoke `python3
+   cdad_dispatch.py record --project-root <root> --packet <packet-id>
+   --attempt-id <attempt-id> --runtime opencode --recover-native --session
+   <child-session-id> --parent <parent-session-id> --since <dispatch-instant>
+   [--continuity-attempt N] [--json]`. Only the active packet is admissible:
+   recover the result before `prepare` publishes the next packet. Recovery is
+   explicit and opt-in, requires the configured runtime section, and is
+   mutually exclusive with `--native-result`; never substitute it for the
+   unchanged explicit or attempt-only modes.
+4. **Interpret the outcome.** `completed + staged` means the exact last
+   assistant text (from the observed `session_part` representation, ordered by
+   ordinal and concatenated without separators or normalization) is staged as
+   the ordinary descriptor; receive it through the unchanged reception flow
+   before recording the next result because `.cdad-execution/inbox/RESULT.json`
+   is shared. Staging is not reception and recovery creates no receipt. A
+   contradiction is `blocked + none + null`; any refusal exits nonzero naming
+   its cause (unavailable configuration/store, incompatible schema, missing
+   `session_part`, inline-only or mixed text, missing/ambiguous attempt line,
+   altered packet, incomplete/failed/interrupted child) and leaves no effects.
+   An identical repeat is refused (`different observation data`) without
+   overwriting the ledger or staged bytes: receive the first staged result if
+   it exists; if that attempt id was already recorded without recovery or its
+   staging was lost, that attempt cannot be recovered.
+5. **Use explicit delivery deliberately when needed.** Never treat a refusal as
+   a delivery, and never require retranscription as a prerequisite for
+   successful recovery. When recovery is unavailable or not wanted — including
+   an attempt that cannot be recovered — use the unchanged `--native-result
+   FILE|-` mechanism (or the existing FINAL TEXT flow) deliberately with a
+   fresh attempt id for the active packet.
 
 ## Handoff packet format
 

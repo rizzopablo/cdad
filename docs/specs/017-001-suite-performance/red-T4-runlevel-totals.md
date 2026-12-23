@@ -7,11 +7,11 @@
   - `packet_id` = `017-001-suite-performance-test-writer-red-020` ✓
   - `contract` = `docs/specs/017-001-suite-performance/spec.md`, sha256 `472bab0c…192672e` — matches `sha256sum` of the file ✓
   - `execution_id` = `exec-017-001-suite-performance-001`, matches `execution.json` (`schema_version: 2` → v2 context, not v1) ✓
-- Canonical checks (all in `/home/<user>/clawd/projects/cdad/cdad`):
+- Canonical checks (all in `/home/<user>/<workspace>/projects/cdad/cdad`):
   - `python3 scripts/cdad_packet.py validate-request --request .cdad/packets/…/REQUEST.json` → **exit 0**
   - `python3 scripts/cdad_packet.py validate-packet --request …/REQUEST.json --packet …/PACKET.md` → **exit 0**
   - `python3 scripts/cdad_packet.py render --request …/REQUEST.json` → **byte-for-byte identical** to `PACKET.md` (`diff` clean)
-- Scope respected: read only the 5 declared inputs + read_scope (`docs/specs/017-001-suite-performance`, `tests/`); **no implementation code read** (no read/grep of `scripts/`, `agents/`, etc.). The CLI was exercised only as a black box via synthetic attempts in scratch dirs outside the repo (`/home/<user>/clawd/tmp/cdad-probe-020/`), the same oracle mechanism the existing tests use. `git status` confirms the only other modification is the orchestrator's pre-existing `M docs/.cdad-state.json` (packet rotation 019→020, not committed by me).
+- Scope respected: read only the 5 declared inputs + read_scope (`docs/specs/017-001-suite-performance`, `tests/`); **no implementation code read** (no read/grep of `scripts/`, `agents/`, etc.). The CLI was exercised only as a black box via synthetic attempts in scratch dirs outside the repo (`/home/<user>/<workspace>/tmp/cdad-probe-020/`), the same oracle mechanism the existing tests use. `git status` confirms the only other modification is the orchestrator's pre-existing `M docs/.cdad-state.json` (packet rotation 019→020, not committed by me).
 - No full cycle/spec skill loaded; packet is the execution contract.
 
 ## 2. Pre-RED finding (contribution)

@@ -1,6 +1,6 @@
 # Plan — 020-001 project-permissions-in-config
 
-**Status: Approved by the CDAD orchestrator under Pablo's delegated HITL for epic-020 on 2026-11-21.** It implements the spec in `spec.md` under D1–D17 (D6, D11, D12, D15 and D16 amended on 2026-11-21). This is the final text pass ordered by the owner after plan-review-002; it is not a third review round (see §7).
+**Status: Approved by the CDAD orchestrator under <owner>'s delegated HITL for epic-020 on 2026-11-21.** It implements the spec in `spec.md` under D1–D17 (D6, D11, D12, D15 and D16 amended on 2026-11-21). This is the final text pass ordered by the owner after plan-review-002; it is not a third review round (see §7).
 
 ## 1. Plan decisions
 

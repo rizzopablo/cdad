@@ -69,7 +69,7 @@ SPEC_DRIFT_BYTES = SPEC_BYTES + b"# linea editada tras la aprobacion\n"
 SPEC_SHA256 = hashlib.sha256(SPEC_BYTES).hexdigest()
 SPEC_DRIFT_SHA256 = hashlib.sha256(SPEC_DRIFT_BYTES).hexdigest()
 
-APPROVER = "Pablo"
+APPROVER = "<owner>"
 MARKER = "approval pending"
 CONSTRUCTION_ROLES = (
     ("test-writer", "red"),

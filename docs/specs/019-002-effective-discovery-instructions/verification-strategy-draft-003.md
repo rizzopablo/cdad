@@ -420,7 +420,7 @@ The design selects by actual loaded context rather than assuming that either a C
 
 ### Exact validation commands and results
 
-Executed from `/home/<user>/clawd/projects/cdad/cdad`:
+Executed from `/home/<user>/<workspace>/projects/cdad/cdad`:
 
 ```sh
 python3 scripts/cdad_packet.py validate-request --project-root . --request .cdad/packets/019-002-effective-discovery-instructions-architect-draft-003/REQUEST.json

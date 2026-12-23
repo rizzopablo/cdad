@@ -8,6 +8,7 @@ Las decisiones que gobiernan este proyecto, una fila por decisión. Es el índic
 
 | Archivo | Estado | Resumen | Roles | Referencia |
 |---|---|---|---|---|
+| `docs/adr/ADR-047-recuperacion-nativa-del-resultado-por-store-y-correlacion-explicita.md` | `vigente` | Native result recovery reads the finished OpenCode child's exact final text from `session_part`, binds it to the attempted packet via an inert `CDAD native attempt:` preamble line and explicit child/parent/instant, requires terminal completion, and fails closed otherwise; explicit mechanisms remain. | `architect`, `implementer`, `reviewer`, `orchestrator` | `skills/cdad-cycle/references/cli-delegation.md` |
 | `docs/adr/ADR-046-registro-nativo-sin-configuracion-de-transporte.md` | `vigente` | Native recording does not require external launch configuration; observation availability belongs to the runtime module, and contradictory identity still rejects. | `architect`, `implementer`, `reviewer`, `orchestrator` | `skills/cdad-cycle/references/cli-delegation.md` |
 | `docs/adr/ADR-001-modelos-por-etapa.md` | `vigente` | Modelo distinto por etapa CDAD (sub-agentes especializados). Su mapa de modelos por agente no tiene efecto operativo desde ADR-033; su retiro formal es una decisión pendiente del dueño. | `orchestrator` | el propio ADR |
 | `docs/adr/ADR-002-arquitectura-repo-fuente-e-install-sh.md` | `vigente` | Repo fuente como única fuente de verdad + install.sh para propagación. | `architect`, `orchestrator` | el propio ADR |
@@ -845,6 +846,13 @@ catch-all deny o pares de comandos durante la simplificación.
   referencias de etapa) **referencian** la política y **no copian** su texto; la
   completa sigue el default de su momento (Durante el ciclo sin completa como rutina;
   Cierre de feature recomendada; Cierre de epic obligatoria por defecto o dispensa expresa).
+  **Aplicación en CDAD mismo.** Este repositorio declara su elección operativa de
+  cadencia de evidencia en `README.md` §«Evidence cadence for this repository»: es la
+  aplicación de esta política al desarrollo de CDAD, distinta de los defaults de la
+  metodología para proyectos adoptantes, y no se reproduce aquí. Para hallazgos
+  posteriores al cierre de una feature (post-closure findings), el orquestador
+  consulta la ruta enfocada aplicable a este repositorio en `README.md` §«Focused
+  route for contained corrections»; no se reproduce aquí.
 - **El reemplazo valida el encargo resultante completo (005-005 PD-1..PD-7;
   INV-4).** `--replace-packet` valida **todo** el encargo resultante (conservado +
   corregido): cada `input` existe y cae dentro de algún `read_scope`; scopes

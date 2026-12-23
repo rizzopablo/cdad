@@ -3,7 +3,7 @@
 **Result:** Both pending promises are implemented and committed as `c90f6f64` (2 files, +54/−19). The two target tests now pass, and the four focal files stay green. The wider selection has no new failures. Some pre-existing failures remain, and they are listed below. The full suite was not run.
 
 ### Intake and packet validation
-- The dispatch was validated manually, as Route C. The packet CLI is `skills/cdad-cycle/scripts/cdad_packet.py`, and the product root is `/home/<user>/clawd/projects/cdad/cdad`.
+- The dispatch was validated manually, as Route C. The packet CLI is `skills/cdad-cycle/scripts/cdad_packet.py`, and the product root is `/home/<user>/<workspace>/projects/cdad/cdad`.
 - I first ran `intake` with only the JSON block. It was rejected, because the Route C declaration lines were missing. Rerun with the locator and declaration lines included, it passed (`route: C`, the packet and execution IDs match).
 - The received dispatch was fed through stdin from my transcription, not from a natively captured message. Treat this as manual validation, not automated validation of the received dispatch.
 - `validate-request` rc=0, `validate-packet` rc=0. The canonical render is byte-identical to PACKET.md (8953 bytes). The identification metadata matches.
@@ -34,7 +34,7 @@ No test files were edited. The `docs/epics` and `docs/evidence` untracked direct
 To take the HEAD baseline, I checked out the two script files from HEAD and then reapplied the saved patch. The working tree was therefore changed for that period. The current tree was restored to the commit, and the diff is empty.
 
 ### Evidence files
-Under `~/clawd/tmp/cdad-020-001-green-003/`: `my-change.patch`, `baseline-failures.txt`, `after-failures.txt`, `baseline-xdg-modules.txt`.
+Under `<tmp>/cdad-020-001-green-003/`: `my-change.patch`, `baseline-failures.txt`, `after-failures.txt`, `baseline-xdg-modules.txt`.
 
 ### Full suite
 **Suite completa no realizada.** Run: the focal and extended selections above. Limits: the selection was chosen by name and by grep for the environment variables and paths the change touches. It is not exhaustive, and many other modules set `XDG_CONFIG_HOME` or `CDAD_OPENCODE_AGENTS_DIR`.

@@ -1,6 +1,6 @@
 # Spec — 020-002 retire-derived-pins-and-migrate
 
-**Status: Approved by the CDAD orchestrator under Pablo's delegated HITL for epic-020 on 2026-11-22.** It follows decisions D1–D10, including the D8 amendment. Reviews 001–003 and the ceiling adjudication are recorded in `plan-review-001.md` … `plan-review-003.md` and `plan-review-adjudication-001.md`; §6's "current dispatch" paragraph records round 3 as the then-current dispatch, and round 4 of ceiling 4 was authorized after exhaustion for N2 (U3's command collected 1 of 6 parity tests) and closed by the mechanical `--collect-only` check the plan records.
+**Status: Approved by the CDAD orchestrator under <owner>'s delegated HITL for epic-020 on 2026-11-22.** It follows decisions D1–D10, including the D8 amendment. Reviews 001–003 and the ceiling adjudication are recorded in `plan-review-001.md` … `plan-review-003.md` and `plan-review-adjudication-001.md`; §6's "current dispatch" paragraph records round 3 as the then-current dispatch, and round 4 of ceiling 4 was authorized after exhaustion for N2 (U3's command collected 1 of 6 parity tests) and closed by the mechanical `--collect-only` check the plan records.
 
 ## 1. User journey and scope
 

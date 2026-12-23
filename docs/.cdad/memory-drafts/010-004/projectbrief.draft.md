@@ -87,7 +87,7 @@ de fidelidad semántica.
 
 ## Recursos externos
 
-- Repo: https://github.com/rizzopablo/cdad
+- Repo: https://github.com/<owner>/cdad
 - Referencia de skills externos: obra/superpowers (comparación documentada en
   el epic superpowers-gaps)
 

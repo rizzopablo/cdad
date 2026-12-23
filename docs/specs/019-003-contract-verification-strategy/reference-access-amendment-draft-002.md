@@ -249,7 +249,7 @@ PCs 7–10 requieren conjuntamente:
 
 ## 6. Evidencia de esta investigación
 
-Desde `/home/<user>/clawd/projects/cdad/cdad`:
+Desde `/home/<user>/<workspace>/projects/cdad/cdad`:
 
 ```bash
 python3 scripts/cdad_packet.py validate-request --project-root . --request .cdad/packets/019-003-contract-verification-strategy-architect-draft-002/REQUEST.json

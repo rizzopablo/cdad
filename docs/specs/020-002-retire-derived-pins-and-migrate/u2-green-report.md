@@ -36,6 +36,6 @@ Limits: the packet's full suite was not run, and I did not run `test_004_001_acc
 
 **Other notes**
 - The scope mistake: one placeholder file was created under `/home/<user>/tmp/` by a mistaken relative path. I removed it. That directory holds other pre-existing files, which I left alone.
-- Scratch files are in `/home/<user>/clawd/tmp/cdad-020-002-intake/`: the dispatch copy, the canonical render and the status block.
+- Scratch files are in `/home/<user>/<workspace>/tmp/cdad-020-002-intake/`: the dispatch copy, the canonical render and the status block.
 - `docs/.cdad-state.json` was already modified before I started. I did not touch it or stage it.
 - The installed copy under `~/.agents/skills/` is unchanged. Deploying the commit is a separate decision.

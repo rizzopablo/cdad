@@ -1,6 +1,6 @@
 # Plan — operational-path separation
 
-Approved by Pablo on 2026-11-19 together with `spec.md`.
+Approved by <owner> on 2026-11-19 together with `spec.md`.
 
 ## 0. Owner clarifications (2026-11-19, after the test audit)
 

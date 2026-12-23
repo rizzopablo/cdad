@@ -5646,6 +5646,29 @@
     {
       "assignments": [
         {
+          "capability": "delivery-evidence",
+          "contract": "docs/specs/021-004-native-result-record/spec.md",
+          "scope": "module"
+        }
+      ],
+      "confidence": "media",
+      "decision": "mantener",
+      "helper_dependencies": [
+        "test_004_002_t2_bootstrap",
+        "test_005_009_t1_interface"
+      ],
+      "kind": "test",
+      "path": "tests/test_021_004_native_result_recovery.py",
+      "product_surfaces": [
+        "skills/cdad-cycle/scripts/"
+      ],
+      "rationale": "021-004 PC-1..PC-6: native result recovery from the OpenCode session store (session_part text of the terminated child), attempt binding, refusals and no-effect controls. Provenance: approved AUDIT A1-A8; materialized by the orchestrator from the test-writer RED delta. Result-round-1 correction adds 2 nodeids for review B1 and O1.",
+      "static_test_nodeids": 10,
+      "targets": []
+    },
+    {
+      "assignments": [
+        {
           "capability": "generation-install-permissions",
           "contract": "docs/specs/004-001-canonical-runtime-artifacts/spec.md",
           "scope": "module"

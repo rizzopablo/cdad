@@ -149,6 +149,11 @@ OBSERVATION_KEYS = (
     "provenance",
 )
 
+# 021-004 PC-1: the inert correlation line of a native dispatch preamble
+# (`CDAD native attempt: <attempt-id>`), outside the canonical packet or the
+# Route C identification. It carries correlation evidence only, never authority.
+NATIVE_ATTEMPT_PREFIX = "CDAD native attempt:"
+
 # §2.3: the keys of the native correlation, the store column each one reads and
 # the discriminating subset (O-3: the positive accreditation needs at least one
 # of them; `agent` alone never accredits because two concurrent native
@@ -698,7 +703,7 @@ def _run_module(module: Path, argv: Sequence[str], *,
 def observe_model(*, module: Path, runtime: str, section: dict[str, Any],
                   root: Path, packet: str, session: str | None,
                   parent: str | None, agent: str | None = None,
-                  since: str | None = None
+                  since: str | None = None, recover_native: bool = False
                   ) -> tuple[dict[str, Any] | None, str | None, str | None]:
     """§2.2/§2.3: ONE bounded read of the store through the module's `--observe`.
 
@@ -709,6 +714,12 @@ def observe_model(*, module: Path, runtime: str, section: dict[str, Any],
     declared `--since` so IT selects the candidate and hands an interpretable
     instant; `detail` is the declared diagnostic of a read that accredits no row
     (no candidate, ambiguity, uninterpretable instant) — never a rejection.
+
+    021-004 PC-1..PC-3: with `recover_native=True` the module's
+    `--observe --recover-native` surface returns the closed recovery document
+    `{session, dispatch_text, final_text, store_reads}` in `row`; the read
+    stays ONE bounded read-only access and its fail-closed diagnostics stay
+    the module's.
     """
     # PC-3: the module receives the available section as is (even `{}`); the
     # observation needs no runtime marker.
@@ -721,6 +732,8 @@ def observe_model(*, module: Path, runtime: str, section: dict[str, Any],
         "--exec-config", str(derived),
         "--observe",
     ]
+    if recover_native:
+        argv.append("--recover-native")
     if session:
         argv += ["--session", session]
     if parent:
@@ -754,6 +767,110 @@ def observe_model(*, module: Path, runtime: str, section: dict[str, Any],
         return None, (f"the observable row of `--observe` is not an object: "
                       f"{row!r}"), None
     return row, None, detail
+
+
+# ------------------------------------------- 021-004 native result recovery
+
+
+def _attempt_line_values(dispatch_text: str) -> list[str]:
+    """PC-1: the values of the `CDAD native attempt:` lines of the stored user
+    dispatch. A line that carries the marker must hold exactly one attempt id;
+    anything else is malformed attempt evidence and fails closed."""
+    values: list[str] = []
+    for raw_line in dispatch_text.splitlines():
+        line = raw_line.rstrip("\r")
+        if not line.startswith(NATIVE_ATTEMPT_PREFIX):
+            continue
+        value = line[len(NATIVE_ATTEMPT_PREFIX):].strip()
+        if not value or any(char.isspace() for char in value):
+            raise DispatchError(
+                f"malformed attempt evidence: the stored dispatch carries a "
+                f"`{NATIVE_ATTEMPT_PREFIX}` line without exactly one attempt id")
+        values.append(value)
+    return values
+
+
+def _recovery_binding_diagnosis(root: Path, packet: str,
+                                request: dict[str, Any], attempt_id: str,
+                                dispatch_text: str) -> str | None:
+    """PC-1: bind the stored user dispatch to the declared attempt and packet.
+
+    Returns `None` when the stored dispatch carries the unique attempt line of
+    this invocation and its packet identification passes the existing Route A
+    or Route C validation for the requested packet. A unique line identifying
+    another attempt, or a valid identification of another packet/execution, is
+    an observed contradiction -> a `blocked` diagnosis naming the conflicting
+    key. Missing/non-unique attempt evidence and a dispatch that fails intake
+    validation raise (nonzero); the existing packet validators are reused, not
+    reimplemented.
+    """
+    values = _attempt_line_values(dispatch_text)
+    if not values:
+        raise DispatchError(
+            "missing attempt evidence: the stored user dispatch carries no "
+            f"`{NATIVE_ATTEMPT_PREFIX}` line; exactly one attempt line is "
+            "required and no delivery is recovered")
+    if len(values) > 1:
+        raise DispatchError(
+            "ambiguous attempt evidence: the stored user dispatch carries "
+            f"{len(values)} `{NATIVE_ATTEMPT_PREFIX}` lines; a single unique "
+            "attempt line is required and no delivery is recovered")
+    stored_attempt = values[0]
+    if stored_attempt != attempt_id:
+        return (
+            f"the stored dispatch identifies attempt {stored_attempt!r}, not "
+            f"the declared --attempt-id {attempt_id!r}: the `attempt` key does "
+            "not match — the entry refuses the delivery and nothing is "
+            "registered or staged")
+    lines = [line.rstrip("\r\n") for line in dispatch_text.splitlines()]
+    try:
+        route = cdad_packet._intake_route(lines)
+        if route == "A":
+            identified = cdad_packet._intake_route_a(
+                root, dispatch_text.encode("utf-8"), None)
+        else:
+            identified = cdad_packet._intake_route_c(root, lines, None)
+    except (cdad_packet.PolicyError, cdad_packet.StateConflict) as exc:
+        raise DispatchError(
+            f"the stored user dispatch does not carry a valid packet "
+            f"identification for packet {packet!r}: {exc}") from exc
+    identified_packet = identified.get("packet_id")
+    identified_execution = identified.get("execution_id")
+    expected_execution = _as_text(request.get("execution_id"))
+    conflicts: list[str] = []
+    if identified_packet != packet:
+        conflicts.append("packet")
+    if identified_execution != expected_execution:
+        conflicts.append("execution")
+    if conflicts:
+        named = ", ".join(f"`{key}`" for key in conflicts)
+        return (
+            f"the stored dispatch identifies packet {identified_packet!r} / "
+            f"execution {identified_execution!r}, not the declared packet "
+            f"{packet!r} / execution {expected_execution!r}: the {named} key "
+            "does not match — the entry refuses the delivery and nothing is "
+            "registered or staged")
+    return None
+
+
+def _refuse_conflicting_staged_bytes(root: Path, attempt_id: str,
+                                     payload: bytes) -> None:
+    """PC-4: a recovery retry never replaces conflicting staged part bytes."""
+    staged = _operational_path(root, INBOX_SUBDIR,
+                               f"{attempt_id}-{DELIVERY_PART_NAME}.md")
+    if not staged.is_file():
+        return
+    try:
+        existing = staged.read_bytes()
+    except OSError as exc:
+        raise DispatchError(
+            f"cannot verify the staged part of attempt {attempt_id!r} "
+            f"({staged}): {exc}") from exc
+    if existing != payload:
+        raise DispatchError(
+            f"the staged part of attempt {attempt_id!r} already carries "
+            "different bytes: refusing to overwrite conflicting staged evidence "
+            "(021-004 PC-4); nothing is registered or staged")
 
 
 @dataclass(frozen=True)
@@ -1108,12 +1225,27 @@ def stage_delivery(root: Path, request: dict[str, Any], packet: str,
 def record(runtime: str, project_root: str | None, packet: str | None,
            attempt_id: str | None, *, native_result: str | None,
            session: str | None, parent: str | None, since: str | None,
-           as_json: bool, continuity_attempt: int | None = None) -> int:
+           as_json: bool, continuity_attempt: int | None = None,
+           recover_native: bool = False) -> int:
     """§2.1 (native path): the single body of observation + registration + the
-    mechanical staging step; the receipt belongs to the re-entry protocol."""
+    mechanical staging step; the receipt belongs to the re-entry protocol.
+
+    021-004: `recover_native=True` (`--recover-native`) is the explicit,
+    opt-in recovery of the final text from the configured runtime store. It
+    requires the configured runtime section and the declared correlation
+    evidence, is mutually exclusive with explicit `--native-result` bytes, and
+    never degrades to attempt-only recording.
+    """
     attempt = _continuity_attempt_or_none(continuity_attempt)
+    if recover_native and native_result is not None:
+        raise DispatchError(
+            "`--recover-native` and `--native-result` are mutually exclusive "
+            "and cannot be combined: request explicit bytes or native store "
+            "recovery, never both")
     module = resolve_runtime_module(runtime)
-    section = load_runtime_section(runtime, optional=True)
+    # PC-5/PC-6: explicit recovery needs the configured runtime section (its
+    # store); only explicit/attempt-only recording tolerates absence as `{}`.
+    section = load_runtime_section(runtime, optional=not recover_native)
     if not packet:
         raise DispatchError(
             "record requires --packet <id>: the dispatched packet this attempt "
@@ -1148,26 +1280,68 @@ def record(runtime: str, project_root: str | None, packet: str | None,
             f"inferred from the textual --attempt-id (007-003 §2.2)")
     kind = derive_artifact_kind(request.get("role"), request.get("substage"))
 
-    payload = _read_native_result(native_result)
-    # ONE bounded read, only when there is a motive (§2.1/PD-13).
+    payload: bytes | None = None
+    dispatch_text: str | None = None
     row: dict[str, Any] | None = None
     problem: str | None = None
-    if session or parent or payload is None:
-        row, problem, detail = observe_model(
+    detail: str | None = None
+    if recover_native:
+        # 021-004 PC-1/PC-5: the exact child id, dispatching parent and
+        # pre-dispatch instant are declared, never inferred or searched.
+        for flag, value, what in (
+                ("--session", session,
+                 "the exact child session id returned by the native dispatch"),
+                ("--parent", parent, "the dispatching parent session id"),
+                ("--since", since,
+                 "the pre-dispatch ISO instant the child must be created after")):
+            if not _as_text(value):
+                raise DispatchError(
+                    f"`--recover-native` requires {flag}: {what}")
+        document, problem, detail = observe_model(
             module=module, runtime=runtime, section=section, root=root,
             packet=packet, session=session, parent=parent,
-            agent=_as_text(request.get("agent")), since=since)
-        if problem is not None and payload is None:
+            agent=_as_text(request.get("agent")), since=since,
+            recover_native=True)
+        if problem is not None:
             raise DispatchError(
-                f"the native observation is not available and no byte-exact "
-                f"native result was provided: {problem}. Without either there is "
-                f"no delivery by this path (§2.2, INV-4)")
+                "the native result recovery observation is unavailable and "
+                f"nothing was registered or staged: {problem}")
+        row_value = document.get("session") if isinstance(document, dict) else None
+        dispatch_text = (_as_text(document.get("dispatch_text"))
+                         if isinstance(document, dict) else None)
+        final_text = (document.get("final_text")
+                      if isinstance(document, dict) else None)
+        if (not isinstance(row_value, dict) or dispatch_text is None
+                or not isinstance(final_text, str)):
+            raise DispatchError(
+                "the runtime module did not return the recovery observation "
+                "shape (session, dispatch_text, final_text): no delivery is "
+                "recovered and nothing is registered")
+        if not final_text:
+            raise DispatchError(
+                "unusable text: the recovery observation returned empty final "
+                "text; nothing is registered or staged")
+        row = row_value
+        payload = final_text.encode("utf-8")
     else:
-        problem = ("no correlation evidence was declared (--session/--parent) and "
-                   "the byte-exact native result travels with the lower guarantee "
-                   "of PD-6: the store is read only when there is a motive (one "
-                   "bounded read per invocation)")
-        detail = None
+        payload = _read_native_result(native_result)
+        # ONE bounded read, only when there is a motive (§2.1/PD-13).
+        if session or parent or payload is None:
+            row, problem, detail = observe_model(
+                module=module, runtime=runtime, section=section, root=root,
+                packet=packet, session=session, parent=parent,
+                agent=_as_text(request.get("agent")), since=since)
+            if problem is not None and payload is None:
+                raise DispatchError(
+                    f"the native observation is not available and no byte-exact "
+                    f"native result was provided: {problem}. Without either there is "
+                    f"no delivery by this path (§2.2, INV-4)")
+        else:
+            problem = ("no correlation evidence was declared (--session/--parent) and "
+                       "the byte-exact native result travels with the lower guarantee "
+                       "of PD-6: the store is read only when there is a motive (one "
+                       "bounded read per invocation)")
+            detail = None
     try:
         correlation = correlate(row, request, packet=packet, parent=parent,
                                 since=since, root=root, problem=problem,
@@ -1185,6 +1359,27 @@ def record(runtime: str, project_root: str | None, packet: str | None,
         _report_envelope(envelope, as_json=as_json)
         return 0
 
+    if recover_native:
+        # PC-1: the recovered delivery belongs to the specified child, the
+        # declared parent/instant/agent and the one stored dispatch of the
+        # requested packet and attempt — never an unattributed row.
+        if not correlation.verified or correlation.session != session:
+            raise DispatchError(
+                "the native result recovery cannot attribute the observed "
+                f"child session {session!r} to packet {packet!r}: "
+                f"{correlation.note}")
+        assert dispatch_text is not None
+        conflict = _recovery_binding_diagnosis(
+            root, packet, request, attempt_id, dispatch_text)
+        if conflict is not None:
+            envelope = _envelope(attempt=attempt_id, session=None,
+                                 termination="blocked", delivery="none",
+                                 delivery_ref=None, diagnosis=conflict)
+            _report_envelope(envelope, as_json=as_json)
+            return 0
+        assert payload is not None
+        _refuse_conflicting_staged_bytes(root, attempt_id, payload)
+
     _register_attempt(root, packet, request, attempt_id,
                       _observation_payload(runtime=runtime,
                                            correlation=correlation),
@@ -1199,6 +1394,12 @@ def record(runtime: str, project_root: str | None, packet: str | None,
                                           kind, payload))
         termination = "completed"
         delivery = "staged"
+        if recover_native:
+            notes.append(
+                "the byte-exact final text was recovered from the final "
+                "assistant message's session_part text parts of the observed "
+                "child; staged for ordinary reception (recovery creates no "
+                "receipt)")
     else:
         notes.append(
             "no final text or artifact was provided: nothing was staged, no "
@@ -1342,6 +1543,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="record only: the file carrying the byte-exact final text of the "
              "role ('-' reads it from stdin); staged unchanged")
     parser.add_argument(
+        "--recover-native", action="store_true",
+        help="record only: opt-in recovery of the final text from the "
+             "configured runtime store (requires --session/--parent/--since; "
+             "mutually exclusive with --native-result)")
+    parser.add_argument(
         "--session", default=None,
         help="record only: the session id the native dispatch observed")
     parser.add_argument(
@@ -1401,7 +1607,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                           args.attempt_id, native_result=args.native_result,
                           session=args.session, parent=args.parent,
                           since=args.since, as_json=args.json,
-                          continuity_attempt=args.continuity_attempt)
+                          continuity_attempt=args.continuity_attempt,
+                          recover_native=args.recover_native)
         return dispatch(args.runtime, args.project_root, args.packet,
                         as_json=args.json,
                         continuity_attempt=args.continuity_attempt)

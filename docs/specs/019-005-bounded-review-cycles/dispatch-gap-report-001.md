@@ -14,14 +14,14 @@ I stopped before making any changes, because I can't validate this Route C packe
 - **Not verified:** I did not compare the full `PACKET.md` bytes, the instruction snapshots or the sha256 values against a render.
 
 **Ambiguity in the dispatch**
-- My working directory is `/home/<user>/clawd/projects/cdad`.
-- The `project_root` in the dispatch is `/home/<user>/clawd/projects/cdad/cdad`.
+- My working directory is `/home/<user>/<workspace>/projects/cdad`.
+- The `project_root` in the dispatch is `/home/<user>/<workspace>/projects/cdad/cdad`.
 - Neither the dispatch nor the packet says which directory I should treat as the product root.
 
 This is the situation the feature describes. The sender didn't name the CLI locator or the product root, and I'm reporting the gap instead of improvising.
 
 **To unblock**
 - Re-dispatch with an inert locator line naming the installed `scripts/cdad_packet.py`, and state the product root explicitly. Alternatively, authorize me to use a specific path.
-- Once the CLI is available, I'll run `intake --project-root /home/<user>/clawd/projects/cdad/cdad`, then do the work.
+- Once the CLI is available, I'll run `intake --project-root /home/<user>/<workspace>/projects/cdad/cdad`, then do the work.
 
 **Files modified:** none. **Commits:** none. **Tests run:** none.

@@ -105,7 +105,7 @@ SPEC_FILE = f"docs/specs/{FEATURE_ID}/spec.md"
 SPEC_BYTES = b"# Spec fixture (005-005 T1)\n"
 SPEC_DRIFT_BYTES = SPEC_BYTES + b"# linea editada despues de aprobar\n"
 
-APPROVER = "Pablo"
+APPROVER = "<owner>"
 REASON = "contrato editado despues de preparar el paquete (005-005 T1)"
 
 ROLE, SUBSTAGE = "test-writer", "red"

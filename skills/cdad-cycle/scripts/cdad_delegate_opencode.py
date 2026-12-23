@@ -237,6 +237,16 @@ SESSION_V2_TABLE = "session_v2"
 SESSION_MESSAGE_TABLE = "session_message"
 SESSION_V2_COLUMNS = ("id", "agent", "model", "time_idle", "idle_outcome")
 SESSION_MESSAGE_COLUMNS = ("id", "session_id", "type", "seq", "data")
+# 021-004 PC-1..PC-3: the observed representation of the final assistant
+# text and the terminal evidence the recovery observation requires
+# (store-observation.md). The schema is still an observed fact, never a public
+# contract: an unknown schema fails closed naming the missing table/column.
+SESSION_PART_TABLE = "session_part"
+RECOVERY_SESSION_COLUMNS = ("id", "parent_id", "agent", "model",
+                            "time_created", "time_idle", "idle_outcome",
+                            "directory")
+RECOVERY_MESSAGE_COLUMNS = ("id", "session_id", "type", "seq", "data")
+RECOVERY_PART_COLUMNS = ("message_id", "ordinal", "data")
 IDLE_OUTCOME_SUCCEEDED = "succeeded"
 IDLE_OUTCOME_FAILED = "failed"
 IDLE_OUTCOME_INTERRUPTED = "interrupted"
@@ -2468,6 +2478,353 @@ def _observe_document(store_path: Path, session_id: str | None,
     return document, detail
 
 
+# ------------------------------------------- 021-004 native result recovery
+
+
+def _validate_recovery_schema(conn: sqlite3.Connection) -> None:
+    """PC-1/PC-3/PC-5: require the tables/columns recovery reads.
+
+    The observed representation is `session_v2` + `session_message` (the
+    stored user dispatch and terminal idle evidence) + `session_part` (the
+    final assistant message's ordered text parts). Anything missing fails
+    closed naming the absent representation — never an inline-only guess.
+    """
+    missing_tables: list[str] = []
+    missing_columns: list[str] = []
+    for table, required in (
+            (SESSION_V2_TABLE, RECOVERY_SESSION_COLUMNS),
+            (SESSION_MESSAGE_TABLE, RECOVERY_MESSAGE_COLUMNS),
+            (SESSION_PART_TABLE, RECOVERY_PART_COLUMNS)):
+        columns = _table_columns(conn, table)
+        if not columns:
+            missing_tables.append(table)
+            continue
+        for column in required:
+            if column not in columns:
+                missing_columns.append(f"{table}.{column}")
+    if not missing_tables and not missing_columns:
+        return
+    missing: list[str] = []
+    if missing_tables:
+        missing.append("table(s) " + ", ".join(missing_tables))
+    if missing_columns:
+        missing.append("column(s) " + ", ".join(missing_columns))
+    raise AdapterError(
+        "incompatible store schema: the durable session store lacks the "
+        + "; ".join(missing)
+        + " required for native result recovery (session_part is the observed "
+        "final-text representation)")
+
+
+def _decoded_message_data(message_id: str, data: Any) -> dict[str, Any]:
+    """The JSON document of one `session_message` row, object shape."""
+    try:
+        document = json.loads(data) if isinstance(data, str) else data
+    except (TypeError, ValueError) as exc:
+        raise AdapterError(
+            "malformed session_message data JSON in the session store "
+            f"(message {message_id!r}): {exc}") from exc
+    if not isinstance(document, dict):
+        raise AdapterError(
+            "malformed session_message data in the session store "
+            f"(message {message_id!r}): expected a JSON object")
+    return document
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _recovery_final_text(conn: sqlite3.Connection, message_id: str,
+                         message_data: dict[str, Any]) -> str:
+    """PC-3: select the final assistant message's `session_part` rows by
+    `message_id`, in unambiguous `ordinal` order, and concatenate their text
+    parts directly (no separators, trimming or normalization).
+
+    Inline-only assistant content and mixed inline/part content are refused;
+    malformed, empty, missing or duplicated-ordinal fragments are refused
+    rather than silently discarded.
+    """
+    content = message_data.get("content")
+    inline_present = bool(content)
+    try:
+        cursor = _query(
+            conn,
+            f"SELECT ordinal, data FROM {SESSION_PART_TABLE} "
+            "WHERE message_id = ? ORDER BY ordinal, rowid", (message_id,))
+        part_rows = cursor.fetchall()
+    except sqlite3.OperationalError as exc:
+        raise AdapterError(
+            f"the session_part rows of the final assistant message are not "
+            f"readable: {exc}") from exc
+    if inline_present:
+        if part_rows:
+            raise AdapterError(
+                "ambiguous final assistant text: the message carries both "
+                "inline content and session_part rows (mixed representation); "
+                "no authoritative text is chosen")
+        raise AdapterError(
+            "unsupported recovery representation: inline-only assistant "
+            "content is not supported; session_part is the observed "
+            "representation and no text is delivered")
+    if not part_rows:
+        raise AdapterError(
+            "unusable text: the final assistant message has no session_part "
+            "text parts")
+    for ordinal, _raw in part_rows:
+        if isinstance(ordinal, bool) or not isinstance(ordinal, int):
+            raise AdapterError(
+                "invalid session_part ordinal: the final assistant message "
+                f"carries ordinal {ordinal!r}, which is NULL or not an "
+                "integer; fragments without an unambiguous integer ordinal "
+                "are never concatenated")
+    ordinals = [row[0] for row in part_rows]
+    duplicated = sorted({ordinal for ordinal in ordinals
+                         if ordinals.count(ordinal) > 1}, key=repr)
+    if duplicated:
+        raise AdapterError(
+            "ambiguous session_part: duplicated ordinal "
+            f"{duplicated[0]!r} for the final assistant message")
+    fragments: list[str] = []
+    for ordinal, raw in part_rows:
+        try:
+            part_data = json.loads(raw) if isinstance(raw, str) else raw
+        except (TypeError, ValueError) as exc:
+            raise AdapterError(
+                "unusable text: malformed JSON in session_part fragment "
+                f"ordinal {ordinal!r} of the final assistant message") from exc
+        if not isinstance(part_data, dict):
+            raise AdapterError(
+                "unusable text: malformed session_part fragment "
+                f"ordinal {ordinal!r} is not a JSON object")
+        part_type = part_data.get("type")
+        if not isinstance(part_type, str) or not part_type:
+            raise AdapterError(
+                "unusable text: malformed session_part fragment "
+                f"ordinal {ordinal!r} carries no string type")
+        if part_type != "text":
+            continue
+        fragment = part_data.get("text")
+        if not isinstance(fragment, str):
+            raise AdapterError(
+                "unusable text: session_part text fragment "
+                f"ordinal {ordinal!r} is missing its string text")
+        if fragment == "":
+            raise AdapterError(
+                "unusable text: empty session_part text fragment "
+                f"ordinal {ordinal!r}")
+        fragments.append(fragment)
+    if not fragments:
+        raise AdapterError(
+            "unusable text: the final assistant message has no text value in "
+            "its session_part rows (only reasoning/tool parts)")
+    return "".join(fragments)
+
+
+def _recovery_content(conn: sqlite3.Connection, row: dict[str, Any],
+                      message_rows: list[tuple[Any, ...]]
+                      ) -> tuple[str, str]:
+    """PC-1/PC-2/PC-3: the stored dispatch text and exact final text of one
+    successfully finished child, or a fail-closed diagnosis."""
+    messages: list[tuple[Any, str, dict[str, Any]]] = []
+    for message_id, message_type, _seq, data in message_rows:
+        if not isinstance(message_type, str):
+            raise AdapterError(
+                "malformed session_message type in the session store "
+                f"(message {message_id!r})")
+        messages.append((message_id, message_type,
+                         _decoded_message_data(message_id, data)))
+    users = [index for index, message in enumerate(messages)
+             if message[1] == "user"]
+    if len(users) != 1:
+        raise AdapterError(
+            "incomplete capture: the session carries "
+            f"{len(users)} user dispatch(es); a single original user dispatch "
+            "is required and no other turn is admitted")
+    user_index = users[0]
+    user_id, _user_type, user_data = messages[user_index]
+    dispatch_text = user_data.get("text")
+    if not isinstance(dispatch_text, str) or not dispatch_text:
+        raise AdapterError(
+            "incomplete capture: the stored user dispatch carries no usable "
+            f"text (message {user_id!r})")
+    assistants = [index for index, message in enumerate(messages)
+                  if message[1] == "assistant"]
+    if not assistants:
+        raise AdapterError(
+            "incomplete capture: the session carries no assistant message")
+    last_index = assistants[-1]
+    if last_index <= user_index:
+        raise AdapterError(
+            "incomplete capture: the last assistant message does not follow "
+            "the user dispatch of this attempt")
+    stop_answers = [index for index in assistants
+                    if index > user_index
+                    and messages[index][2].get("finish") == "stop"]
+    if len(stop_answers) > 1:
+        raise AdapterError(
+            "incomplete capture: the session carries "
+            f"{len(stop_answers)} assistant messages finished with finish = "
+            "'stop'; one dispatch answer is admitted and a later completed "
+            "turn is never accepted")
+    last_id, _last_type, last_data = messages[last_index]
+    finish = last_data.get("finish")
+    if finish != "stop":
+        if finish is None:
+            raise AdapterError(
+                "incomplete capture: the last assistant message carries no "
+                "finish; only finish = 'stop' completes the capture")
+        raise AdapterError(
+            "incomplete capture: the last assistant message finished with "
+            f"finish = {finish!r}, not 'stop' (an unfinished or non-normal "
+            "final answer is never delivered)")
+    assistant_time = last_data.get("time")
+    completed = (assistant_time.get("completed")
+                 if isinstance(assistant_time, dict) else None)
+    completed_number = _number(completed)
+    if completed_number is None:
+        raise AdapterError(
+            "incomplete capture: the last assistant message carries no "
+            "completion time (data.time.completed)")
+    idle_outcome = row.get("idle_outcome")
+    if idle_outcome == IDLE_OUTCOME_FAILED:
+        raise AdapterError(
+            "the session reports a terminal failure: idle_outcome = 'failed' "
+            "-- a failed child is ineligible for recovery")
+    if idle_outcome == IDLE_OUTCOME_INTERRUPTED:
+        raise AdapterError(
+            "the session reports terminal interruption: idle_outcome = "
+            "'interrupted' -- an interrupted child is ineligible for recovery")
+    if idle_outcome != IDLE_OUTCOME_SUCCEEDED:
+        raise AdapterError(
+            "incomplete capture: the session carries no successful terminal "
+            f"idle outcome (idle_outcome = {idle_outcome!r})")
+    time_idle_number = _number(row.get("time_idle"))
+    if time_idle_number is None:
+        raise AdapterError(
+            "incomplete capture: the session carries no completion time "
+            "(session_v2.time_idle)")
+    if time_idle_number <= completed_number:
+        raise AdapterError(
+            "incomplete capture: the session completion time (time_idle) is "
+            "not later than the last assistant message completion time")
+    idles = [index for index, message in enumerate(messages)
+             if message[1] == "idle"]
+    if not idles:
+        raise AdapterError(
+            "incomplete capture: the session carries no terminal idle message")
+    if len(idles) > 1:
+        raise AdapterError(
+            "incomplete capture: the session carries "
+            f"{len(idles)} idle messages; exactly one terminal idle after the "
+            "dispatch answer is admitted and an earlier idle marks another "
+            "turn")
+    idle_index = idles[0]
+    if idle_index <= last_index:
+        raise AdapterError(
+            "incomplete capture: the terminal idle message does not follow "
+            "the last assistant message")
+    if idle_index != last_index + 1:
+        unexpected = ", ".join(
+            f"{message[0]!r} (type {message[1]!r})"
+            for message in messages[last_index + 1:idle_index])
+        raise AdapterError(
+            "incomplete capture: session_message row(s) "
+            f"{unexpected} lie between the last assistant message and the "
+            "terminal idle evidence; an unrecognised row in that gap is not "
+            "admitted")
+    if idle_index != len(messages) - 1:
+        raise AdapterError(
+            "incomplete capture: a message follows the terminal idle evidence "
+            "(a subsequent turn or unfinished work)")
+    _idle_id, _idle_type, idle_data = messages[idle_index]
+    idle_message_outcome = idle_data.get("outcome")
+    if idle_message_outcome == IDLE_OUTCOME_FAILED:
+        raise AdapterError(
+            "the terminal idle message reports failure: outcome = 'failed' "
+            "-- a failed child is ineligible for recovery")
+    if idle_message_outcome == IDLE_OUTCOME_INTERRUPTED:
+        raise AdapterError(
+            "the terminal idle message reports interruption: outcome = "
+            "'interrupted' -- an interrupted child is ineligible for recovery")
+    if idle_message_outcome != IDLE_OUTCOME_SUCCEEDED:
+        raise AdapterError(
+            "incomplete capture: the terminal idle message carries no "
+            f"successful outcome (outcome = {idle_message_outcome!r})")
+    final_text = _recovery_final_text(conn, last_id, last_data)
+    return dispatch_text, final_text
+
+
+def _recovery_observation_document(store_path: Path,
+                                   session_id: str | None) -> dict[str, Any]:
+    """PC-1..PC-3: ONE bounded read-only observation for `--recover-native`.
+
+    Returns the closed recovery document `{session, dispatch_text,
+    final_text, store_reads}`: the normalized session row (the entry
+    correlates it), the stored single user dispatch text (the entry validates
+    its attempt line and packet identification) and the exact final text
+    recovered from `session_part`. Every ineligible or incomplete child fails
+    closed; nothing is written to the store.
+    """
+    if session_id is None:
+        raise AdapterError(
+            "native result recovery needs the exact child session id "
+            "(`--session`): selection is never inferred")
+    if not store_path.is_file():
+        raise AdapterError(
+            f"the durable session store {store_path} declared by the execution "
+            "configuration (sessions_db) does not exist")
+    try:
+        conn = sqlite3.connect(f"file:{store_path}?mode=ro", uri=True, timeout=0)
+    except sqlite3.Error as exc:
+        raise AdapterError(
+            f"the durable session store {store_path} is not readable as "
+            f"SQLite: {exc}") from exc
+    try:
+        _validate_recovery_schema(conn)
+        row = _fetch_session_row(conn, session_id)
+        if row is None:
+            raise AdapterError(
+                "incomplete capture: the durable session store carries no "
+                f"session row for the declared child {session_id!r}")
+        cursor = _query(
+            conn,
+            f"SELECT id, type, seq, data FROM {SESSION_MESSAGE_TABLE} "
+            "WHERE session_id = ? ORDER BY seq, rowid", (session_id,))
+        dispatch_text, final_text = _recovery_content(
+            conn, row, cursor.fetchall())
+    except _StoreBusy as exc:
+        raise AdapterError(
+            f"the durable session store {store_path} is momentarily locked by "
+            f"a live writer ({exc}): this recovery observation performs ONE "
+            "bounded read and never polls -- reconcile and repeat") from exc
+    except sqlite3.OperationalError as exc:
+        message = str(exc).lower()
+        if "locked" in message or "busy" in message:
+            raise AdapterError(
+                f"the durable session store {store_path} is momentarily locked "
+                f"by a live writer ({exc}): this recovery observation performs "
+                "ONE bounded read and never polls -- reconcile and repeat"
+            ) from exc
+        raise AdapterError(
+            f"the durable session store {store_path} is not readable as "
+            f"SQLite: {exc}") from exc
+    except sqlite3.DatabaseError as exc:
+        raise AdapterError(
+            f"the durable session store {store_path} is not a SQLite database "
+            f"or is unreadable: {exc}") from exc
+    finally:
+        conn.close()
+    return {
+        "session": _normalized_observation(row),
+        "dispatch_text": dispatch_text,
+        "final_text": final_text,
+        STORE_READS_KEY: 1,
+    }
+
+
 def _surface_config(args: argparse.Namespace) -> tuple[dict[str, Any], str | None]:
     """The internal execution configuration of a §2.2 surface and a note.
 
@@ -2512,6 +2869,22 @@ def _run_observe(args: argparse.Namespace) -> int:
             "`--observe` requires the durable session store (`sessions_db`) in "
             "the execution configuration\n")
         return 2
+    if getattr(args, "recover_native", False):
+        session_id = _as_text(args.session)
+        if session_id is None:
+            sys.stderr.write(
+                "`--observe --recover-native` requires the exact child session "
+                "id (`--session`)\n")
+            return 2
+        try:
+            recovery = _recovery_observation_document(
+                Path(store_raw), session_id)
+        except AdapterError as exc:
+            sys.stderr.write(f"{exc}\n")
+            return 2
+        sys.stdout.write(
+            json.dumps(recovery, ensure_ascii=False, sort_keys=True) + "\n")
+        return 0
     try:
         document, detail = _observe_document(
             Path(store_raw), _as_text(args.session), _as_text(args.parent),
@@ -2625,6 +2998,10 @@ def build_parser() -> argparse.ArgumentParser:
     # 006-005 §2.2 (PD-10/PD-12/PD-13): the declared surfaces of the integration.
     parser.add_argument("--capabilities", action="store_true")
     parser.add_argument("--observe", action="store_true")
+    # 021-004: with `--observe`, read the finished native child's recovery
+    # evidence (`session_part` final text + terminal completion) instead of
+    # the single correlated row.
+    parser.add_argument("--recover-native", action="store_true")
     parser.add_argument("--session", default=None)
     parser.add_argument("--parent", default=None)
     # 006-005 U6-4: the native selection's declared evidence. `--agent` is the
@@ -3277,6 +3654,11 @@ def delegate(args: argparse.Namespace) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    # 021-004: recovery is only a form of the observation surface.
+    if args.recover_native and not args.observe:
+        sys.stderr.write(
+            "`--recover-native` is only valid with `--observe` on this module\n")
+        return 2
     # 006-005 §2.2: the declared surfaces of the integration answer on their own
     # (they are not the dispatch errand and never emit an envelope).
     if args.capabilities:

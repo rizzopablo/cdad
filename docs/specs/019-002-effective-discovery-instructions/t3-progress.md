@@ -22,7 +22,7 @@ No alternate model was selected: configured models remain user-owned.
   the separate provenance fields required by the installed stage-2 instructions.
   Recovery was independently reviewed and explicitly reapproved: the new gate
   `95739fe789ff1600747f63ff903c83ea8eab8de211f33ffba08f09503ff66c18` pins the
-  corrected status labels with `delegated: true` and `requested_by: Pablo`,
+  corrected status labels with `delegated: true` and `requested_by: <owner>`,
   without an exemption. `approval-recovery-decision.md` and
   `approval-recovery-review.md` preserve the rationale and limits.
 - The T1 implementer packet `...implementer-green-001/REQUEST.json` declares
@@ -57,7 +57,7 @@ of 019-002 was authorized or performed.
 ## Native consultation delivery blocked
 
 The native architect consultation for approval recovery was actually dispatched
-and returned in session `ses_e1f412b37ffehvet3WJEMu2E9h`. The installed
+and returned in session `<session>`. The installed
 `cdad_dispatch.py record` rejected `architect/brainstorm` because the installed
 role/substage table derives two draft kinds instead of the required single
 `role-report`. No receipt or delivery transition exists. The continuity

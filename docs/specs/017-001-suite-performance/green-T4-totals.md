@@ -7,7 +7,7 @@ FINAL TEXT — Role report: implementer GREEN T4 (017-001-suite-performance)
   - `packet_id` = `017-001-suite-performance-implementer-green-006` ✓
   - `contract` = `docs/specs/017-001-suite-performance/spec.md`, sha256 `472bab0c…192672e` — matches `sha256sum` of the file ✓
   - `execution_id` = `exec-017-001-suite-performance-001`, `execution.json` has `schema_version: 2` → v2 context, not v1 ✓
-- Canonical checks (in `/home/<user>/clawd/projects/cdad/cdad`):
+- Canonical checks (in `/home/<user>/<workspace>/projects/cdad/cdad`):
   - `python3 scripts/cdad_packet.py validate-request --project-root … --execution-context .cdad/executions/exec-017-001-suite-performance-001/execution.json --request .cdad/packets/017-001-suite-performance-implementer-green-006/REQUEST.json` → **exit 0**
   - `… validate-packet … --packet .cdad/packets/017-001-suite-performance-implementer-green-006/PACKET.md` → **exit 0**
   - `… render … --route C` → **byte-for-byte identical** to the dispatch identification block.

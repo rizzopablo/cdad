@@ -3,7 +3,7 @@
 ## 1. Route C validation — PASS (before working)
 
 - Dispatch carries only the identification block (no `---cdad-packet-json` markers → no route mixture): `packet_id` 017-001-suite-performance-implementer-green-005, `execution_id` exec-017-001-suite-performance-001, contract `docs/specs/017-001-suite-performance/spec.md` sha256 `472bab0c…192672e`.
-- `python3 scripts/cdad_packet.py validate-request --project-root /home/<user>/clawd/projects/cdad/cdad --execution-context .cdad/executions/exec-017-001-suite-performance-001/execution.json --request .cdad/packets/017-001-suite-performance-implementer-green-005/REQUEST.json` → exit 0.
+- `python3 scripts/cdad_packet.py validate-request --project-root /home/<user>/<workspace>/projects/cdad/cdad --execution-context .cdad/executions/exec-017-001-suite-performance-001/execution.json --request .cdad/packets/017-001-suite-performance-implementer-green-005/REQUEST.json` → exit 0.
 - `validate-packet` (same + `--packet …/PACKET.md`) → exit 0.
 - `render --request … --route C` emits exactly the dispatched JSON (header + json block byte-for-byte).
 - Contract sha256 matches `sha256sum` of spec on disk (`472bab0c942268956484d55edec8d24934105dab29a2c86effdcbf82e192672e`). Execution context `schema_version: 2` → v2, Route C admissible.
@@ -31,13 +31,13 @@ Full-selection scope contrast inside `reconcile` (spec §4.4/PC-5, RED `red-T4-a
 
 ## 4. Real base attempt reconcile (new out dir, outside `/tmp/opencode`)
 
-- Command: `python3 scripts/cdad-suite.py reconcile --attempt /home/<user>/clawd/projects/cdad/evidence/017-001-baseline2/attempt-20261107T171212569537Z-1474770-69bdbdcf --out /home/<user>/clawd/tmp/017-001-T4-green/reconcile-base --register docs/specs/017-001-suite-performance/performance/operation-scope.json` → **rc 0** (`status=complete, diagnostics=none`).
+- Command: `python3 scripts/cdad-suite.py reconcile --attempt /home/<user>/<workspace>/projects/cdad/evidence/017-001-baseline2/attempt-20261107T171212569537Z-1474770-69bdbdcf --out /home/<user>/<workspace>/tmp/017-001-T4-green/reconcile-base --register docs/specs/017-001-suite-performance/performance/operation-scope.json` → **rc 0** (`status=complete, diagnostics=none`).
 - `coverage.status`: **all-selection** (selection `all`).
 - Missing operations: **none** (`missing: []`) — every `expected_in_full_run=true` op has ≥1 observed occurrence.
 - Unexercised (false + reason, no missing diagnostic): **product.copy** and **product.generate**, both `cold-branch-requires-manifest-less-source; base-checkout-has-build/staging/manifest.json`.
 - `without_entry: []`, `blocked: False`, `measurement: complete`, `diagnostics: []`, payload `status: complete`.
 - Note: `wait.*` (false, `declared-unknown`) live in the `desconocida` family and stay outside the committed-scope contrast per the T2 criterion — they remain unknown/remainder, not reclassified as unexercised.
-- Out dir `/home/<user>/clawd/tmp/017-001-T4-green/reconcile-base` (new, outside `/tmp/opencode`); the attempt dir is intact (read-only reconcile).
+- Out dir `/home/<user>/<workspace>/tmp/017-001-T4-green/reconcile-base` (new, outside `/tmp/opencode`); the attempt dir is intact (read-only reconcile).
 
 ## 5. Limits and role
 

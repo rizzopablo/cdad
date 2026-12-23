@@ -2,7 +2,7 @@
 
 ## Intake
 
-I validated the route C dispatch by hand. I did not run `intake` on the received message: I have no faithful file copy of it, so I make no claim of automated received-dispatch validation. What I ran against `/home/<user>/clawd/projects/cdad/cdad`, using the packet CLI the dispatch names:
+I validated the route C dispatch by hand. I did not run `intake` on the received message: I have no faithful file copy of it, so I make no claim of automated received-dispatch validation. What I ran against `/home/<user>/<workspace>/projects/cdad/cdad`, using the packet CLI the dispatch names:
 - `validate-request` returned rc=0.
 - `validate-packet` returned rc=0.
 - `render` of REQUEST.json is byte-identical to PACKET.md (`cmp` reported them equal).
