@@ -189,16 +189,25 @@ be treated as any other review finding.
 
 Specification rule (R1 — the single editable home of this rule; the other roles
 cite it and never restate it):
+- For each observable promise, retain only the **principal conditions
+  indispensable** to establish that promise. **Decision test:** a condition is
+  principal when, without it, the promise could be accepted while the user does
+  not receive what was promised; otherwise it is detail or hardening.
 - Group the numbered, verifiable postconditions of the spec by the **observable
   promise** they serve: a promise is what the user can see, and its
   postconditions are the parts of that promise you commit to verify.
 - Do not demand N variants with the **same observable result**: equivalent
-  scenarios are one postcondition, not a quota of scenarios. Distinct committed
-  behaviours still get the postconditions they need.
-- Every spec carries a `deferred-hardening` section: what you decide NOT to
-  verify or harden, each with its reason. `None` means there is none — never
-  "we did not think about it". No deferral postpones a committed promise; the
-  acceptance counterweight is R7 (`skills/cdad-cycle/references/stage-3-tdd.md`).
+  scenarios do not create a quota of postconditions. Distinct committed outcomes
+  remain explicit when losing them would weaken the guarantee. Implementation
+  detail, variants and coverage objectives that do not establish an additional
+  indispensable condition are not ordinary postconditions.
+- Every spec carries a `deferred-hardening` section: record excluded hardening
+  there, with the reason for each substantive exclusion; equivalent exclusions
+  may be grouped by reason. `None` means there is none — never "we did not think
+  about it". No deferral postpones a committed promise; the acceptance
+  counterweight is R7 (`skills/cdad-cycle/references/stage-3-tdd.md`).
+- Minimality is not a quota: it never authorizes weakening acceptance, omitting
+  a committed outcome or reducing its required verification.
 Test convention (pointer — detail and rule text are NOT duplicated here):
 tests verify observable postconditions; property tests are a declared stage-3
 substage (invariants only, seeded, bounded); coverage/perf/edge cases without a

@@ -1,6 +1,6 @@
 ## Borrador de enmienda — no aprobado
 
-La decisión directa de Pablo autoriza esta excepción para 019-001; no modifica la metodología general ni el TDD de 019-002 (`execution.md:16–28`). Propongo únicamente estos tres reemplazos en `docs/specs/019-001-discovery-dialogue-contract/spec.md`.
+La decisión directa de <owner> autoriza esta excepción para 019-001; no modifica la metodología general ni el TDD de 019-002 (`execution.md:16–28`). Propongo únicamente estos tres reemplazos en `docs/specs/019-001-discovery-dialogue-contract/spec.md`.
 
 ### 1. Reemplazar el contenido de “Documentary product and protected inputs” (`46–54`)
 
@@ -39,7 +39,7 @@ For this purely documentary unit, independent semantic review IS the verificatio
 - **Commit creado:** ninguno.
 - **Pruebas:** no ejecutadas; esta tarea entrega exclusivamente texto propuesto.
 
-Comandos principales ejecutados desde `/home/<user>/clawd/projects/cdad/cdad`:
+Comandos principales ejecutados desde `/home/<user>/<workspace>/projects/cdad/cdad`:
 
 ```bash
 python3 /home/<user>/.agents/skills/cdad-cycle/scripts/cdad_packet.py validate-request --request .cdad/packets/019-001-discovery-dialogue-contract-architect-draft-006/REQUEST.json

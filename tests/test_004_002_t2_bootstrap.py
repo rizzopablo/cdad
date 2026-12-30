@@ -141,7 +141,7 @@ def state_document(
         stage_history.append({
             "feature": FEATURE_ID,
             "stage": "specification",
-            "approved_by": "Pablo",
+            "approved_by": "<owner>",
             "approved_at": "2026-09-29T00:00:00Z",
             # 005-001 T1 (D3): forma pineada — sha256 de los bytes que
             # write_contract() escribe en CONTRACT_FILE (migración mecánica).
@@ -181,7 +181,7 @@ def state_document(
         "audit_status": "approved",
         "postconditions_status": {},
         "stage_history": stage_history,
-        "approver": "Pablo",
+        "approver": "<owner>",
         "last_updated": "2026-09-29T00:00:00Z",
         "execution": None,
         "active_packet": None,

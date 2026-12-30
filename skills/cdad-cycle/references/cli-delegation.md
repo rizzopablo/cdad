@@ -52,7 +52,8 @@ python3 cdad_dispatch.py migrate --runtime <X> --legacy-exec-config <file> [--dr
   happened and no external launch is configured, so an absent file, `runtimes`
   map or section is the empty configuration (`{}`, still handed to the module's
   single bounded observation when there is a motive). Unreadable JSON, a
-  present non-object section and forbidden keys still reject.
+  present non-object section and forbidden keys still reject. Explicit
+  recovery (`--recover-native`, below) requires the configured runtime section.
 - **`model` and the credential route never live in the section** — they are
   `delegation.json` and its `credential_env_file` (ADR-033 D3 / point 6); a
   section that carries either is rejected, naming where it lives (INV-12).
@@ -62,6 +63,92 @@ python3 cdad_dispatch.py migrate --runtime <X> --legacy-exec-config <file> [--dr
   D-11).
 - The installer writes the `runtimes.json` template only when missing: user
   data, never registered in the ownership manifest, never overwritten (INV-7).
+
+### Native result recovery — `record --recover-native` (021-004)
+
+The native path can recover a finished OpenCode child's final text from the
+configured session store instead of requiring it copied from the conversation.
+Recovery is **explicit and opt-in**: it is never a fallback, never inferred,
+and never replaces the existing ways to deliver a result (`--native-result
+FILE|-`, omitted-payload attempt-only recording, or manual `FINAL TEXT`
+staging). Only the **active** packet is admissible: finish recovery before
+preparing the next packet, because preparing a new packet changes the active
+packet and invalidates the recovery binding.
+
+**Dispatch preamble and retained evidence.** Before dispatching the native
+child, choose a fresh attempt identifier and put one inert line in the dispatch
+preamble, outside the canonical packet (Route A) or the Route C identification:
+
+```text
+CDAD native attempt: <attempt-id>
+```
+
+The line carries correlation evidence only, never authority. Retain the exact
+child session id returned by the native dispatch and the pre-dispatch ISO
+instant used as `--since`; the child's creation must be strictly after that
+instant.
+
+**Invocation after completion.** Once the child has completed, invoke the
+existing entry (not an attempt-only record):
+
+```text
+python3 cdad_dispatch.py record --project-root <root> --packet <active-id> \
+    --attempt-id <attempt-id> --runtime opencode --recover-native \
+    --session <child-session-id> --parent <parent-session-id> --since <iso> \
+    [--continuity-attempt N] [--json]
+```
+
+`--recover-native` requires the configured runtime section (`runtimes.json`,
+including its `sessions_db`) and the three declared evidence flags (`--session`,
+`--parent`, `--since`); it is **mutually exclusive** with `--native-result`
+and is never combined with it. The runtime module performs one bounded,
+read-only observation. Recovery requires the exact child, matching parent and
+packet agent, creation strictly after `--since`, no contradiction with the
+project correlation rules, a single stored user dispatch that passes the
+existing Route A or Route C validation for the active packet and carries that
+unique attempt line, and successful terminal completion of that dispatch: the
+session idle outcome `succeeded` with completion time, a last assistant message
+with `finish = stop` and completion time, terminal idle evidence after it, and
+no later turn. The final text is the last assistant message's `session_part`
+text parts in `ordinal` order, concatenated directly with no separators,
+trimming, Unicode normalization or final newline; `session_part` is the
+supported recovery representation (inline-only or mixed inline/part text is
+refused, and reasoning/tool parts and earlier messages are excluded).
+
+**Outcome and refusal.** Success returns `completed + staged` with a descriptor
+reference for the derived artifact kind and registers the attempt once through
+the existing mechanism; recovery itself creates no receipt and approves
+nothing. A contradiction of the observed attempt, parent, agent, moment or
+project key returns `blocked + none + null` (exit 0), naming the conflicting
+key, with no attempt, staged part or descriptor. Missing or non-unique attempt
+evidence, an altered or unattributable stored dispatch, unavailable or invalid
+configuration/store, an incompatible or unsupported schema (naming
+`session_part` when that representation is missing), unusable text, an
+incomplete or unfinished child, a terminal failure (`failed` or `interrupted`),
+and a recovery combined with `--native-result` exit nonzero with the specific
+cause and leave no new attempt, staged part or descriptor. Recovery never falls
+back to attempt-only recording, explicit bytes or another store.
+
+**Staging is not reception; retries never overwrite.** A successful recovery
+leaves its descriptor at `.cdad-execution/inbox/RESULT.json`. Receive each
+staged result through the existing `cdad_result.py receive` **before recording
+the next one**: the descriptor path is shared between attempts, so a later
+staging can replace an unreceived descriptor. Do not confuse `delivery=staged`
+with reception; only `receive` persists the receipt. A retry never replaces
+conflicting attempt evidence or staged part bytes, and an identical repeat is
+not a second delivery: repeating recovery for an already-registered attempt
+exits nonzero (`different observation data`), because the stored observation
+carries its own provenance, and leaves the ledger and staged bytes untouched.
+The first run's staged result remains the evidence to receive. If an
+attempt-only record already claimed that attempt id, or staging was lost after
+registration, that attempt cannot be recovered afterwards. The way out is to
+deliberately record the result through the unchanged explicit `--native-result
+FILE|-` mechanism (or the existing FINAL TEXT flow) with a fresh attempt id for
+the active packet — never by retrying recovery or overwriting the ledger.
+Successful recovery never requires
+retranscription; when recovery is unsuitable (for example a store version
+outside the observed representation), deliberately use the unchanged explicit
+`--native-result FILE|-` mechanism instead.
 
 ### Migrating a retired exec-config (E5)
 
@@ -304,7 +391,10 @@ never written — INV-3).
   within the bound → `timeout`. Only `completed` persists the delivery.
 - **Final text.** The role's final text is the last `assistant` message of the
   correlated session (`session_message.data.content[].text`); a `succeeded`
-  row without final text is `blocked`, never `completed`.
+  row without final text is `blocked`, never `completed`. The opt-in native
+  `record --recover-native` path instead uses the observed `session_part`
+  representation described in "Native result recovery — `record
+  --recover-native` (021-004)".
 - **Fail closed (PD-2).** A store that does not exist, is not readable, is not
   SQLite, or lacks the expected schema (an **unknown schema**) fails closed
   with an actionable diagnosis that names what is missing, termination

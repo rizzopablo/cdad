@@ -1,10 +1,10 @@
 # Dispatch sent to the trajectory receiver (verbatim)
 
 Tool: native subagent, agent `cdad-reviewer`, fresh session.
-Project root: `/home/<user>/clawd/tmp/cdad019-005-trajectory`.
+Project root: `/home/<user>/<workspace>/tmp/cdad019-005-trajectory`.
 
 ---
-project-root: /home/<user>/clawd/tmp/cdad019-005-trajectory
+project-root: /home/<user>/<workspace>/tmp/cdad019-005-trajectory
 
 This is a bounded, declared scenario. Read only files inside that project root. It contains no product code and no packet: it is the acceptance trajectory for bounded review cycles. Do not look for a CDAD packet; do not search outside the root.
 
@@ -20,5 +20,5 @@ Read `docs/handoff.md`, `docs/round-history.md`, `docs/specs/unit-x/spec.md` and
 Do not modify any file. Do not run the packet CLI.
 ---
 
-Receiver session id: `ses_e16258740ffee0CF2tnb09SI3O`.
+Receiver session id: `<session>`.
 Its real response is preserved in `trajectory-record.md` and in `sessions/receiver-trajectory.json`.

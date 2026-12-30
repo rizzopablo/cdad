@@ -120,7 +120,7 @@ def consumer_state(*, epic: str | None = CONSUMER_EPIC) -> dict:
             {
                 "feature": CONSUMER_FEATURE,
                 "stage": "specification",
-                "approved_by": "Pablo",
+                "approved_by": "<owner>",
                 "approved_at": "2026-09-29T00:00:00Z",
                 # 005-001 T1 (D3): forma pineada — el contrato del fixture
                 # es CONTRACT_BYTES, escrito en CONSUMER_CONTRACT (migración
@@ -129,7 +129,7 @@ def consumer_state(*, epic: str | None = CONSUMER_EPIC) -> dict:
                 "contract_sha256": hashlib.sha256(CONTRACT_BYTES).hexdigest(),
             }
         ],
-        "approver": "Pablo",
+        "approver": "<owner>",
         "last_updated": "2026-09-29T00:00:00Z",
         "execution": None,
         "active_packet": None,

@@ -2,7 +2,7 @@
 epic_id: epic-020-project-agents-from-system
 epic_name: Project agents from the system, without version or model pins
 created_at: 2026-11-21
-approved_by: Pablo
+approved_by: <owner>
 approved_at: 2026-11-21
 ---
 
@@ -95,7 +95,7 @@ Evidence for the chosen design:
 
 ## Status
 
-**Status: Approved by Pablo on 2026-11-21.**
+**Status: Approved by <owner> on 2026-11-21.**
 
 
 ## Amendment — 020-002 (2026-11-22)

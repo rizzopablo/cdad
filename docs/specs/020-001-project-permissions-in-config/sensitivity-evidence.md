@@ -28,7 +28,7 @@ Mutation: pass an empty temporary-roots list to `_derived_maps` when the block
 is built, so the declared temporary root stops being an `edit` allow.
 
 ```text
-/home/<user>/clawd/projects/cdad/cdad/.cdad-execution/work/sens/tests/test_020_001_parity.py:80: AssertionError: PC-4/D6: the block of 'cdad-test-writer-odoo' is not the one the approved contract defines (reset -> leading -> derived -> D7 deny).
+/home/<user>/<workspace>/projects/cdad/cdad/.cdad-execution/work/sens/tests/test_020_001_parity.py:80: AssertionError: PC-4/D6: the block of 'cdad-test-writer-odoo' is not the one the approved contract defines (reset -> leading -> derived -> D7 deny).
 FAILED tests/test_020_001_parity.py::ParityCase::test_pc6_temporary_roots_policy_parity
 1 failed in 1.48s
 ```

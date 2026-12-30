@@ -79,7 +79,7 @@ CONTRACT_BYTES = b"# Spec fixture 003-002 (T4 RED)\n"
 ROLE = "test-writer"
 SUBSTAGE = "red"
 ATTEMPT_ID = "attempt-t4-red-001"
-AUTHORIZED_BY = "Pablo (HITL delegada al orquestador OpenCode)"
+AUTHORIZED_BY = "<owner> (HITL delegada al orquestador OpenCode)"
 
 # staged parts del fixture (§3; kinds de la tabla cerrada del rol).
 STAGED_PARTS: dict[str, bytes] = {
@@ -161,14 +161,14 @@ def fixture_state_document() -> dict:
         "stage_history": [{
             "feature": FEATURE_ID,
             "stage": "specification",
-            "approved_by": "Pablo",
+            "approved_by": "<owner>",
             "approved_at": "2026-10-05T00:00:00Z",
             # 005-001 T1 (D3): forma pineada — CONTRACT_BYTES es lo que
             # build_project escribe en CONTRACT_FILE (migración mecánica).
             "contract_path": CONTRACT_FILE,
             "contract_sha256": hashlib.sha256(CONTRACT_BYTES).hexdigest(),
         }],
-        "approver": "Pablo",
+        "approver": "<owner>",
         "last_updated": "2026-10-05T00:00:00Z",
         "execution": None,
         "active_packet": None,
@@ -499,7 +499,7 @@ class FixtureProjectCase(InstalledProductCase):
         state["stage_history"].append({
             "feature": FEATURE_ID,
             "stage": "tdd",
-            "approved_by": "Pablo",
+            "approved_by": "<owner>",
             "approved_at": "2026-10-05T00:00:01Z",
             "receipt_sha256": self.receipt_sha256,
         })

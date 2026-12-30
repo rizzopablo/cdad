@@ -95,6 +95,16 @@ Evidence is reused across postconditions where it establishes the same property;
 
 For a promise routed as semantic-only or as the contextual part of a mixed commitment (stage-3 §"Routing by verification method"), the reviewer checks the produced product in context against the approved contract, its acceptance criterion and the relevant sources. That contextual review is the verification of the promise; it is not a substitute for an executable test the promise does not have, and it does not turn a failed executable part into a pass.
 
+## Draft review and the approved contract (pointer — owner R3)
+
+The reviewer's finding rule R3 (canonical owner `sources/roles/reviewer.md`;
+the generated reviewer instructions `agents/cdad-reviewer.md` carry it) owns the
+draft-review assessment of minimality against R1 and the existing treatment of
+findings. At result review, the approved contract remains the acceptance
+baseline: minimality never discards approved obligations, does not reopen the
+approved specification and does not replace the test↔postcondition audit
+requested below. Cite R3; never restate its criterion here.
+
 ## Your role as orchestrator
 
 You do NOT do the review. You coordinate:

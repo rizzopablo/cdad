@@ -5,7 +5,7 @@ Validation complete: route C identification matches the canonical render byte-fo
 ```markdown
 ## 2026-11-20 — Feature: native-record-without-external-config
 
-**Closed** — standalone maintenance fix (no epic; not part of `epic-019-discovery-dialogue`, which stays closed). Recording a native delegation no longer requires the runtime configuration used to launch an external worker. Approved contract: `docs/specs/native-record-without-external-config-2026-11-20/spec.md` (sha256 `cb0ded8a…b97109c`), approved by Pablo on 2026-11-20; review accepted with no blockers.
+**Closed** — standalone maintenance fix (no epic; not part of `epic-019-discovery-dialogue`, which stays closed). Recording a native delegation no longer requires the runtime configuration used to launch an external worker. Approved contract: `docs/specs/native-record-without-external-config-2026-11-20/spec.md` (sha256 `cb0ded8a…b97109c`), approved by <owner> on 2026-11-20; review accepted with no blockers.
 
 **Product.** `cdad_dispatch.py record` now reads its runtime section optionally: an absent `runtimes.json`, an absent `runtimes` map or an absent section is the empty configuration `{}`, which is still handed to the module's single bounded observation when there is a motive. Unreadable/invalid JSON, a present non-object section, forbidden keys, and a missing or invalid runtime module still fail nonzero with nothing written; `dispatch`, `capabilities`, migration, retired-option rejection and the installer are unchanged and stay fail-closed. Motivated observation (declared session, declared parent, or no native payload; `--since` alone does not motivate) calls the runtime module exactly once with the available section, even `{}`, and no longer gates on `sessions_db` or another module-specific key — availability belongs to the module. Unverified identity is recorded as `completed + staged` with null session/model and an explicit provenance note; an observed contradictory evaluable identity still returns `blocked + none + null` naming the key, with no attempt and no staging; omitted native text never creates a delivery. Targeted clarification in `cli-delegation.md`; no new receipt, approval path, launch or inferred store location.
 
@@ -51,7 +51,7 @@ Validation complete: route C identification matches the canonical render byte-fo
 
 - **Estado:** Propuesto (vigente solo tras la aprobación del Memory Bank de `native-record-without-external-config-2026-11-20`).
 - **Fecha:** 2026-11-20.
-- **Decisor:** Pablo (aprobación pendiente al redactarse este borrador).
+- **Decisor:** <owner> (aprobación pendiente al redactarse este borrador).
 - **Confianza:** Media — alta sobre la frontera de configuración; media sobre si la decisión merece estatus permanente de ADR o basta la spec.
 - **Origen:** `docs/specs/native-record-without-external-config-2026-11-20/{spec.md,review.md}`; producto `5be4ff93`.
 
@@ -94,7 +94,7 @@ Validation complete: route C identification matches the canonical render byte-fo
 
 - **Modified files:** none. Read-only; no edits, no commits, no approvals.
 - **Commands run:**
-  - `cdad_packet.py intake --project-root /home/<user>/clawd/projects/cdad/cdad --received …/scribe-dispatch-001.txt` → rc=0, route C, packet/execution ids matching (structural only; origin of the capture not accredited).
+  - `cdad_packet.py intake --project-root /home/<user>/<workspace>/projects/cdad/cdad --received …/scribe-dispatch-001.txt` → rc=0, route C, packet/execution ids matching (structural only; origin of the capture not accredited).
   - `cdad_packet.py validate-request …` → rc=0; `cdad_packet.py validate-packet …` → rc=0; `render --route C` → identical to the dispatch identification.
   - `cdad_packet.py status --project-root .` → `active_feature: native-record-without-external-config-2026-11-20`, `current_stage: merge` (source of the "in progress" correction in draft 2).
   - `git show 5be4ff93`, `git show --stat 2f7e1d7f 51b89346 2140c64a 5cc18b23`, `cat .cdad-execution/native-record-proportional-verification.txt` → evidence quoted above.

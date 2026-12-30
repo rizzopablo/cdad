@@ -264,6 +264,7 @@ Check:
 - [ ] `docs/specs/<NNN-feature-id>/spec.md` exists.
 - [ ] Four mandatory sections: Functional description, Contract (signature + numbered postconditions), Verifiable invariants, Acceptance criteria.
 - [ ] Numbered, verifiable postconditions.
+- [ ] Drafting applies R1 (the architect role instructions `agents/cdad-architect.md` carry the rule; the spec template states its operative application): only principal conditions indispensable to each observable promise, equivalent scenarios without a quota, distinct committed outcomes explicit, and reasoned `deferred-hardening`.
 - [ ] Measurable criteria.
 - [ ] Every observable promise declares its verification (property, selected method, acceptance criterion, expected evidence and limits), per `stage-2-specification.md` §"Verification strategy per promise".
 - [ ] No approval mark (correct: it gets approved later).
@@ -293,6 +294,7 @@ Check:
 - [ ] The verdict names the object it reviewed and that object's digest.
 - [ ] The verdict is materialized as `docs/specs/<feature>/plan-review.md`.
 - [ ] The verdict checks the sufficiency of every promise's verification (`stage-2-specification.md` §"Verification strategy per promise"); an insufficient or unverifiable commitment is a blocker.
+- [ ] The verdict addresses the draft's minimality against R1 as owned by R3 (the reviewer role instructions `agents/cdad-reviewer.md` carry the rule): it identifies unnecessary detail and missing indispensable conditions, keeping excess detail optional unless the existing blocking grounds apply.
 - [ ] Every blocker of the verdict is resolved in the draft, or discarded with a written reason by the authority that approves.
 - [ ] If the correction changed the design, the focused re-review was dispatched and received.
 - [ ] The round is registered (§"Recording bounded rounds", family `draft`; specification and plan share one allowance). A re-review whose findings continue the loop opens the next round.
