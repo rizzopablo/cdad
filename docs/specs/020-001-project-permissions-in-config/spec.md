@@ -1,6 +1,6 @@
 # Spec — 020-001 project-permissions-in-config
 
-**Status: Approved by the CDAD orchestrator under Pablo's delegated HITL for epic-020 on 2026-11-21.** It follows decisions D1–D17 (with D6, D11, D12, D15 and D16 amended on 2026-11-21). There are no open questions left.
+**Status: Approved by the CDAD orchestrator under <owner>'s delegated HITL for epic-020 on 2026-11-21.** It follows decisions D1–D17 (with D6, D11, D12, D15 and D16 amended on 2026-11-21). There are no open questions left.
 
 ## 1. What it does
 

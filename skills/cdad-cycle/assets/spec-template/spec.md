@@ -47,6 +47,11 @@ verify. Equivalent scenarios with the same observable result are ONE
 postcondition, never a quota of variants; distinct committed behaviours still get
 the postconditions they need (R1 — `sources/roles/architect.md`).
 
+> **Application of R1:** Keep only the principal conditions each observable
+> promise needs; equivalent scenarios do not require separate postconditions,
+> and distinct committed outcomes stay. Put the remaining hardening in
+> `deferred-hardening` with its reason.
+
 | Promise | What the user can see | Postconditions |
 | --- | --- | --- |
 | A — <promise> | <observable result the user perceives> | PC-1, PC-2 |

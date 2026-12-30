@@ -31,7 +31,7 @@ The implementation counts every exact ` ```json ` opening as an identification. 
 
 ## Evidence and limits
 
-- Reviewed the independent black-box tests first. From `/home/<user>/clawd/projects/cdad/cdad`, `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_019_004_received_intake` reported **10 tests, OK**. Those tests exercise marked fragments and duplicate identification blocks, but do not close the two cases above.
+- Reviewed the independent black-box tests first. From `/home/<user>/<workspace>/projects/cdad/cdad`, `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_019_004_received_intake` reported **10 tests, OK**. Those tests exercise marked fragments and duplicate identification blocks, but do not close the two cases above.
 - Independently reproduced both findings by piping `render --route C` for this validated packet, followed by each wrapper, into `cdad_packet.py intake --project-root "$PWD" --received -`. The fragment returned exit 0; unrelated fenced JSON returned exit 2.
 - Route C request and published-packet validators returned exit 0; `render --route C` matched the received identification. Review target commits: `41e1dd87` and `fdea0fba`; both modify `skills/cdad-cycle/scripts/cdad_packet.py`.
 - No product files modified and no commit created by this review. The existing working-tree modification to `docs/.cdad-state.json` was present when inspected.

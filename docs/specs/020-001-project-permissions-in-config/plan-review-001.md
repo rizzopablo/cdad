@@ -192,6 +192,6 @@ This review is not an approval and authorizes no implementation.
   - `render | cmp - PACKET.md` → `SAME`
   - `render --route C` → identical to the received block
   - `sha256sum plan.md spec.md` → both hashes match the contract
-  - `opencode debug agents`, run in `~/clawd/tmp/cdad-probe-b-20261121/empty`, which showed the runtime's leading `read *.env ask` rules
+  - `opencode debug agents`, run in `<tmp>/cdad-probe-b-20261121/empty`, which showed the runtime's leading `read *.env ask` rules
   - read-only `sed`, `grep` and `git check-ignore` over `cdad_packet.py`, `cdad-activate.py`, `cdad_delegate_opencode.py`, `cdad-version-check.py`, `tests/` and `.opencode/agents/`
 - **Commit:** none.

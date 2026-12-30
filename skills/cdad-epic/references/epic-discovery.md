@@ -24,6 +24,12 @@ If the user says "let's start epic X", confirm it is new work:
 
 > *"We are going to start epic `<X>`. I will ask you a few questions to map the scope, without getting into design yet. OK?"*
 
+Once the user confirms the start of a new epic, the coordinator has the epic's own **branch** created from the project's integration base before developing any of its features. That epic branch is the integration point for the epic's features; stage 5 applies that destination and the base confirmation in §5.5 and §5.6 (see `cdad-cycle/references/stage-5-merge.md`).
+
+Do not assume the integration base is named `main`. When the base is unknown, follow the base-confirmation rule of `cdad-cycle/references/stage-5-merge.md` §5.6: confirm it with the user, never infer it silently. Informational queries and resuming an existing epic do not create new branches.
+
+The per-push hygiene rule is owned by `cdad-cycle/references/stage-5-merge.md` §5.6: it applies to every authorized push, not only at closure.
+
 ### Step 2 — Ask the questions
 
 One to three questions per turn, waiting for answers. Cover:

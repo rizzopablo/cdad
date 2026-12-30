@@ -38,6 +38,14 @@ Handoff packet for the architect in spec-writing mode with:
 - Content of `assets/spec-template/spec.md`.
 - `docs/systemPatterns.md`.
 
+Drafting is routed to R1 (canonical owner: `sources/roles/architect.md`; the
+generated architect instructions `agents/cdad-architect.md` carry the rule):
+the minimal-but-sufficient contract that keeps only the principal conditions
+indispensable to each observable promise, treats equivalent scenarios without a
+quota of postconditions, keeps distinct committed outcomes explicit and records
+excluded hardening in `deferred-hardening` with its reason. The shipped
+template carries the operative application for manual drafting.
+
 Deliver the packet, end the turn.
 
 ### Re-entry
@@ -66,6 +74,13 @@ reviewer works in a session separate from the author.
   strategy per promise") can sufficiently establish its acceptance. An
   insufficient or unverifiable commitment returns for correction before the
   approval.
+- **Minimality assessment (R3).** The draft review also evaluates the draft's
+  minimality against R1, as owned by R3 (the reviewer role instructions
+  `agents/cdad-reviewer.md`; source `sources/roles/reviewer.md`): the reviewer
+  identifies unnecessary detail and missing indispensable conditions, explains
+  the affected promise, keeps an omission blocking under the sufficiency rule
+  and excess detail optional by default unless the existing blocking grounds
+  apply.
 - **Focused re-review.** If the correction changed the design, the corrected
   draft gets a focused re-review: the new bytes are covered, a narrower pass than
   the initial full assessment. It is the verification of the current round, not a

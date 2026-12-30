@@ -1,6 +1,6 @@
 # Decisions — 020-002 retire the derived pins and migrate
 
-Adjudicated by the orchestrator under Pablo's delegated HITL for epic 020
+Adjudicated by the orchestrator under <owner>'s delegated HITL for epic 020
 (`docs/epics/epic-020-project-agents-from-system/execution.md`). Each decision
 answers one open question of `discovery.md` §5, plus the items the discovery
 report settled by reading the code. They govern the spec and the plan; the

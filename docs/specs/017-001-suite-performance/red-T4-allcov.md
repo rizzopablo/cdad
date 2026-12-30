@@ -1,7 +1,7 @@
 # Role report — test-writer RED (T4, 017-001-suite-performance)
 
 ## Intake (route C — explicit file backup): VALIDATED, executed
-- Dispatch identification matches the canonical render byte-for-byte: `python3 scripts/cdad_packet.py render --project-root /home/<user>/clawd/projects/cdad/cdad --execution-context .cdad/executions/exec-017-001-suite-performance-001/execution.json --request .cdad/packets/017-001-suite-performance-test-writer-red-018/REQUEST.json --route C` emits exactly the dispatched JSON.
+- Dispatch identification matches the canonical render byte-for-byte: `python3 scripts/cdad_packet.py render --project-root /home/<user>/<workspace>/projects/cdad/cdad --execution-context .cdad/executions/exec-017-001-suite-performance-001/execution.json --request .cdad/packets/017-001-suite-performance-test-writer-red-018/REQUEST.json --route C` emits exactly the dispatched JSON.
 - `validate-request` → exit 0; `validate-packet` → exit 0. Contract sha256 `472bab0c…192672e` matches `docs/specs/017-001-suite-performance/spec.md` on disk. Execution context `schema_version: 2` → v2 requirement satisfied (no silent route switch). Zero `---cdad-packet-json` markers in the dispatch → no route mixture. `docs/.cdad-state.json` `tdd_substage: red` matches the packet substage.
 - Scope respected: read only declared inputs (`spec.md`, `t3-aggregator-contract.md`, `performance/operation-scope.json`, `tests/test_017_001_suite_reconcile.py`); edited only `tests/**`. **No implementation code read** — the CLI was exercised black-box (`reconcile --help`, probe runs), never its source. No full-cycle/spec skills loaded; the packet was the execution contract.
 

@@ -1,12 +1,12 @@
 # Audit adjudication — 020-001 (audit round 1/2)
 
-Orchestrator decision under Pablo's delegated HITL for epic-020, 2026-11-21.
+Orchestrator decision under <owner>'s delegated HITL for epic-020, 2026-11-21.
 
 ## Gates
 
 - **G-1 (contract says DRAFT).** Accepted. The gate approval is the authority; the
   status lines were stale. `spec.md` and `plan.md` are corrected to `Approved by
-  the CDAD orchestrator under Pablo's delegated HITL for epic-020 on 2026-11-21`
+  the CDAD orchestrator under <owner>'s delegated HITL for epic-020 on 2026-11-21`
   and the gate is re-registered with the corrected bytes.
 - **G-2 (fixture capture outside the test-writer's read scope).** Accepted and
   performed. The orchestrator captured the 11 installed `cdad-*.md` agents, a
