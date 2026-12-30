@@ -5646,6 +5646,88 @@
     {
       "assignments": [
         {
+          "capability": "delivery-evidence",
+          "contract": "docs/specs/021-004-native-result-record/spec.md",
+          "scope": "module"
+        },
+        {
+          "capability": "delivery-evidence",
+          "contract": "docs/specs/021-008-technical-debt/spec.md",
+          "scope": "nodeids",
+          "nodeids": [
+            "tests/test_021_004_native_result_recovery.py::TestNativeResultRecovery::test_recover_native_constrained_output_keeps_exact_text_and_readable_envelope",
+            "tests/test_021_004_native_result_recovery.py::TestNativeResultRecovery::test_recover_native_unencodable_final_text_is_diagnosed_without_effects",
+            "tests/test_021_004_native_result_recovery.py::TestNativeResultRecovery::test_recover_native_unencodable_dispatch_text_by_route",
+            "tests/test_021_004_native_result_recovery.py::TestNativeResultRecovery::test_recover_native_concurrent_commit_never_mixes_states"
+          ]
+        }
+      ],
+      "confidence": "media",
+      "decision": "mantener",
+      "helper_dependencies": [
+        "test_004_002_t2_bootstrap",
+        "test_005_009_t1_interface"
+      ],
+      "kind": "test",
+      "path": "tests/test_021_004_native_result_recovery.py",
+      "product_surfaces": [
+        "skills/cdad-cycle/scripts/"
+      ],
+      "rationale": "021-004 PC-1..PC-6: native result recovery from the OpenCode session store (session_part text of the terminated child), attempt binding, refusals and no-effect controls. Provenance: approved AUDIT A1-A8; materialized by the orchestrator from the test-writer RED delta. Result-round-1 correction adds 2 nodeids for review B1 and O1. 021-008 adds 4 nodeids for PC-5 (constrained output), PC-6 (unencodable final and dispatch text) and PC-7 (concurrent observation); provenance 021-008 AUDIT Anadir.",
+      "static_test_nodeids": 14,
+      "targets": []
+    },
+    {
+      "assignments": [
+        {
+          "capability": "orientation-planning",
+          "contract": "docs/specs/021-006-minimal-contract/spec.md",
+          "scope": "module"
+        }
+      ],
+      "confidence": "alta",
+      "decision": "mantener",
+      "helper_dependencies": [],
+      "kind": "test",
+      "path": "tests/test_021_006_minimal_contract.py",
+      "product_surfaces": [
+        "README.md",
+        "agents/",
+        "sources/roles/architect.md",
+        "sources/roles/reviewer.md",
+        "skills/cdad-cycle/",
+        "skills/cdad-spec-and-test/SKILL.md"
+      ],
+      "rationale": "021-006 PC-1..PC-3: minimal but sufficient contract as methodology default (architect R1 instruction, reviewer R3 draft assessment, shipped template operative application, pointer wording, both runtimes and README). Provenance: approved AUDIT, Anadir; materialized by the orchestrator from the test-writer RED delta.",
+      "static_test_nodeids": 3,
+      "targets": []
+    },
+    {
+      "assignments": [
+        {
+          "capability": "orientation-planning",
+          "contract": "docs/specs/021-007-epic-branch-hygiene/spec.md",
+          "scope": "module"
+        }
+      ],
+      "confidence": "alta",
+      "decision": "mantener",
+      "helper_dependencies": [],
+      "kind": "test",
+      "path": "tests/test_021_007_epic_branch_hygiene.py",
+      "product_surfaces": [
+        "README.md",
+        "skills/cdad-cycle/references/stage-5-merge.md",
+        "skills/cdad-epic/references/epic-closure.md",
+        "skills/cdad-epic/references/epic-discovery.md"
+      ],
+      "rationale": "021-007 PC-1..PC-7: epic branch defined at confirmed epic start and used as integration target (stage 5 5.5/5.6), per-push squash and sanitization rule, entry-point references (E1, epic closure, README). Provenance: approved AUDIT section 3, Anadir; materialized by the orchestrator from the test-writer RED delta.",
+      "static_test_nodeids": 3,
+      "targets": []
+    },
+    {
+      "assignments": [
+        {
           "capability": "generation-install-permissions",
           "contract": "docs/specs/004-001-canonical-runtime-artifacts/spec.md",
           "scope": "module"

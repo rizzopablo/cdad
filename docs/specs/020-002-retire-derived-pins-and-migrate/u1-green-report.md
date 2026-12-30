@@ -5,7 +5,7 @@ U1 (PC-1/PC-2) is implemented and committed as `d0afa5fd`. The RED test now pass
 **Intake (route C)**
 - `intake --project-root … --received …` returned rc=0 with `route: C`, `packet_id` and `execution_id` matching the identification block.
 - `validate-request` and `validate-packet` both returned rc=0.
-- Caveat: I had no file of the dispatch, so I wrote the identification block verbatim from the prompt into `~/clawd/tmp/cdad-intake-020-002/received.md` and passed that file to `intake`. The text is my copy, so the origin of the capture is not independently verified.
+- Caveat: I had no file of the dispatch, so I wrote the identification block verbatim from the prompt into `<tmp>/cdad-intake-020-002/received.md` and passed that file to `intake`. The text is my copy, so the origin of the capture is not independently verified.
 
 **Baseline before editing**
 - The 7 required files: 1 failed (`test_020_002_retirement.py`, the RED test), 86 passed.

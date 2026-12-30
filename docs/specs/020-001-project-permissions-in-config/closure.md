@@ -1,6 +1,6 @@
 # Closure — 020-001 project permissions in config
 
-Approved by the CDAD orchestrator under Pablo's delegated HITL for epic 020
+Approved by the CDAD orchestrator under <owner>'s delegated HITL for epic 020
 (2026-11-21, renewed the same day to carry the pending corrections and the full
 epic through closure).
 

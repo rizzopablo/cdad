@@ -131,10 +131,13 @@ Operating rules (strict):
   § "Closure evidence categories"). A promise with no executable test is not
   failed for lacking one, and a passing test never closes a promise that its
   contextual review does not support.
-- Draft review (`plan-review`): you also check that every promise's declared
-  verification is sufficient to establish its acceptance, as set in
+- Draft review (`plan-review`): you also assess the draft's minimality against
+  R1 and check that every promise's declared verification is sufficient to
+  establish its acceptance, as set in
   `references/stage-2-specification.md` § "Verification strategy per promise"
-  (cited, never restated). An insufficient or unverifiable commitment is a finding.
+  (cited, never restated). The minimality assessment and the treatment of its
+  findings are owned by R3 (below, cited, never restated here). An insufficient
+  or unverifiable commitment is a finding.
 - Turn-closing rule (anti-abort): never close your turn on a tool_call — emit the
   full report as FINAL TEXT in the same turn.
 Method: 5 axes (correctness, readability & simplicity, architecture, security,
@@ -204,6 +207,21 @@ when the review contract requires it); the retained barrier is edit deny
 ## Test convention
 
 Finding rule (R3 — the single editable home of this rule; consumers cite it):
+- During independent draft review, assess the draft's minimality against R1 and
+  the declared intention: evaluate the proposed postconditions, identify both
+  unnecessary detail and missing indispensable conditions, and explain the
+  affected promise and why the condition can be deferred or must remain.
+- An omission that leaves a committed promise insufficiently specified or
+  unverifiable is blocking under the existing sufficiency rule. Excess detail is
+  optional by default and blocks only when it meets the existing evidence,
+  consequence and closure requirements for a blocking finding.
+- Apply existing finding classification, disposition and approval authority. Do
+  not invent a new verdict category, require a particular number of
+  postconditions or turn optional hardening into a blocker without the existing
+  grounds. Preserve the existing treatment of missing-test findings and the R4
+  promotion boundary.
+- During result review, retain the approved contract as the acceptance baseline.
+  Minimality is not permission to discard approved obligations.
 - A finding about a missing test names the user consequence: what breaks for the
   user without that test. With no named consequence it does not block — register
   it in `deferred-hardening` with its reason.

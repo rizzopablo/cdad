@@ -339,7 +339,7 @@ ADR index reconciliation is optional outside this plan; it is not a prerequisite
 17a7283621d52a45f7488e5931448e5520fab0f1
 ```
 
-Validation commands, executed from `/home/<user>/clawd/projects/cdad/cdad`:
+Validation commands, executed from `/home/<user>/<workspace>/projects/cdad/cdad`:
 
 ```sh
 python3 scripts/cdad_packet.py validate-request --project-root . --request .cdad/packets/019-004-project-layout-and-dispatch-intake-architect-draft-002/REQUEST.json

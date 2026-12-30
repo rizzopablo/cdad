@@ -341,8 +341,8 @@ Every test not named here inherits its file disposition in §3. This list comple
 **Exact commands and outputs:**
 
 1. Route C intake:
-   - `python3 /home/<user>/.agents/skills/cdad-cycle/scripts/cdad_packet.py intake --project-root /home/<user>/clawd/projects/cdad/cdad --received /tmp/cdad-received-dispatch-020-001-audit.txt`
-   - Output: `{"schema_version": 1, "validation": "structural-dispatch", "route": "C", "packet_id": "020-001-project-permissions-in-config-test-writer-audit-001", "execution_id": "exec-020-001-project-permissions-in-config-001", "project_root": "/home/<user>/clawd/projects/cdad/cdad", "methodology_dir": "docs"}`
+   - `python3 /home/<user>/.agents/skills/cdad-cycle/scripts/cdad_packet.py intake --project-root /home/<user>/<workspace>/projects/cdad/cdad --received /tmp/cdad-received-dispatch-020-001-audit.txt`
+   - Output: `{"schema_version": 1, "validation": "structural-dispatch", "route": "C", "packet_id": "020-001-project-permissions-in-config-test-writer-audit-001", "execution_id": "exec-020-001-project-permissions-in-config-001", "project_root": "/home/<user>/<workspace>/projects/cdad/cdad", "methodology_dir": "docs"}`
 2. `validate-request` and `validate-packet` on the packet files: rc=0 both.
 3. `sha256sum docs/specs/020-001-project-permissions-in-config/spec.md` → `4e88c71f2bf539caa83e9577d9a8a206be578a6e948c3e402f4f2dc8fd908010`.
 4. `rg -l -e 'opencode/agents|cdad-derived' tests | sort` → 31 files; diff against the plan table → `SAME_SET`; counts 19/1/1/10.

@@ -59,7 +59,7 @@ La aceptación corresponde a la autoridad competente, no a esta revisión.
 
 ## Evidencia operativa
 
-En `/home/<user>/clawd/projects/cdad/cdad`:
+En `/home/<user>/<workspace>/projects/cdad/cdad`:
 
 - `python3 /home/<user>/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-request --project-root "$PWD" --request .cdad/packets/019-005-bounded-review-cycles-reviewer-review-003/REQUEST.json` — terminó sin diagnóstico.
 - `python3 /home/<user>/.config/opencode/skills/cdad-cycle/scripts/cdad_packet.py validate-packet --project-root "$PWD" --request .cdad/packets/019-005-bounded-review-cycles-reviewer-review-003/REQUEST.json --packet .cdad/packets/019-005-bounded-review-cycles-reviewer-review-003/PACKET.md` — terminó sin diagnóstico.

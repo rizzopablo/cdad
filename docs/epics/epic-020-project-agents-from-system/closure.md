@@ -1,6 +1,6 @@
 # Epic epic-020-project-agents-from-system — Closure
 
-**Closed:** 2026-11-22. Approved by the CDAD orchestrator under Pablo's
+**Closed:** 2026-11-22. Approved by the CDAD orchestrator under <owner>'s
 delegated HITL for the epic ("eres el dueño del proceso… hasta completar el
 epic completo"), the same mandate that approved both specs and closed both
 features.

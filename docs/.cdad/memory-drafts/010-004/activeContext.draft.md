@@ -4,7 +4,7 @@
 unidad con su evidencia de suite completa; la aprobación del cierre y del Memory
 Bank es del dueño y publicar es una decisión separada. Contrato:
 `docs/specs/010-004-packet-dispatch-ergonomics/spec.md`, pin
-`fc6b2ccc…5d64`, aprobado por Pablo el 2026-10-30.
+`fc6b2ccc…5d64`, aprobado por <owner> el 2026-10-30.
 
 **Qué se cerró.** El encargo dejó de depender de retranscribir su cuerpo y el rol
 dejó de inferir su contexto de ejecución: `render --route C` emite solo una

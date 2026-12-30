@@ -1,6 +1,6 @@
 # Closure — 020-002 retire derived pins and migrate
 
-Approved by the CDAD orchestrator under Pablo's delegated HITL for epic 020
+Approved by the CDAD orchestrator under <owner>'s delegated HITL for epic 020
 ("eres el dueño del proceso… hasta completar las correcciones pendientes y el
 epic completo"), as the same delegation that approved the spec and plan of this
 feature.

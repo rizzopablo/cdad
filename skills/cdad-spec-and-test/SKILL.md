@@ -32,6 +32,14 @@ verification:                  # one entry per promise (rule 2)
 
 The examples below show only the `checks` of each promise; the other fields are required for every promise.
 
+For a CDAD unit specification, the shipped spec template
+(`skills/cdad-cycle/assets/spec-template/spec.md`) carries the operative
+**Application of R1**: only the principal conditions each observable promise
+needs, equivalent scenarios without separate postconditions, distinct committed
+outcomes kept, and the remaining hardening in `deferred-hardening` with its
+reason. That template application is the contract default; the legacy minimal
+format above stays the concise completion statement and is not replaced by it.
+
 ### Example — Development instance setup:
 
 ```yaml

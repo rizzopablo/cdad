@@ -89,7 +89,11 @@ step of the decision, not a new checkbox of the gate.
 
 Once CI is green + Memory Bank committed (+ ADR if applicable):
 
-Merge to main. Strategy (squash, merge, rebase) per the project's convention, not the skill's.
+Merge to the integration destination that applies. Strategy (squash, merge, rebase) per the project's convention, not the skill's.
+
+- **Feature belonging to an epic:** its integration destination is the epic's own branch when the epic has one. When it does not have one, the project's integration base applies together with the base confirmation of §5.6.
+- **Standalone feature:** keeps the project's integration base.
+- **Epic closure:** the epic branch reaches the project's integration base per the project's convention.
 
 ## 5.6 — Branch closure (git safety)
 
@@ -119,6 +123,8 @@ git rev-parse --show-superproject-working-tree
 
 If the base is not recorded in the spec nor in the state file, **confirm with the user**: *"This branch came off `<best candidate>` — correct?"*. **Never** assume it or infer it silently: a merge onto the wrong base is expensive to revert.
 
+The confirmation respects the distinction of §5.5 for local integration and for a PR destination: a feature belonging to an epic targets the epic branch when the epic has one (otherwise the project's integration base applies); a standalone feature keeps the project's integration base. At epic closure, the epic branch reaches the project's integration base per the project's convention.
+
 ### Step 3 — Fixed closure menu
 
 > *"Implementation complete. What do we do?"*
@@ -133,9 +139,22 @@ The user chooses; the orchestrator executes (§5.3). Never choose by default.
 **Execution per option:**
 
 1. **Local merge**: run the merge and re-verify the suite over the merged result (the gate validates the tree being merged, not the tree as it was when you ran the suite an hour ago). If conflicts appeared: **STOP** — list the affected files, without auto-resolving anything, and bring the decision to the user. If the merge fails, the branch and the worktree stay in place.
-2. **Push + PR**: the worktree stays alive to iterate on the PR feedback.
+2. **Push + PR** (apply Step 4 first): the worktree stays alive to iterate on the PR feedback.
 3. **Keep**: report where the branch and the worktree ended up.
 4. **Discard**: ONLY on the user's explicit request. Show what gets deleted (branch, list of commits, worktree) and wait for the user to type the literal word `discard` — *"yes, delete it"* is not enough. Only then: `git branch -D` + cleanup.
+
+### Step 4 — Push hygiene (before every authorized push)
+
+The publication format is separate from local history. **Before each authorized push**, prepare separately a single **squash** commit of the approved delta against the publication base:
+
+- **Existing remote destination:** when the destination already exists, the publication base is its updated remote tip.
+- **New remote destination:** on the first publication of a new remote destination, the publication base is the updated remote tip of the corresponding integration base. If the integration base is not on the remote, publish it first or confirm the base with the user.
+
+Successive publications add only the new delta over what is already published. Preparation keeps the local development commits and never rewrites published history.
+
+Review and sanitize the full candidate tree — the complete content to be published, not only the last diff — to exclude secrets, private data and identifiable local paths. An unresolved sensitive finding blocks publication. Preparing the squash after the push or deferring it until PR integration does not satisfy this rule.
+
+This format does not authorize the push, does not convert local commits into publications and does not impose squash on every local integration. The closure menu, its alternatives and safeguards above remain intact.
 
 ### Cleanup by provenance
 

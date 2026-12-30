@@ -97,6 +97,8 @@ Once:
 
 You merge the epic branch to main (or whatever the project's flow indicates). Strategy according to the project's convention.
 
+Closure does not authorize a push. Before any owner-authorized push, the push-hygiene rule is owned by `cdad-cycle/references/stage-5-merge.md` §5.6.
+
 ## 🛑 Exit gate (E4 → epic done)
 
 - [ ] Evidence green per the hogar canónico Test evidence policy (focused + proportional regression; Cierre de feature con completa recomendada, Cierre de epic con completa obligatoria por defecto o dispensa expresa; otherwise suite completa no realizada with motive and limits / gate no ejecutado as valid output).
